@@ -1,0 +1,255 @@
+'use strict'
+const $=q=>document.querySelector(q)
+const main=$('main'), rail=$('#rail'), viewer=$('#viewer')
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const icon=(name,size=19)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">${glyphs[name]||glyphs['book-open']}</svg>`
+const btn=(action,name,label,attr='')=>`<button class="square" data-act="${action}" title="${esc(label)}" aria-label="${esc(label)}" ${attr}>${icon(name)}</button>`
+const pages={home:['house','План подготовки'],saved:['bookmark','Закладки'],score:['chart-no-axes-column','Критерии оценки'],code:['code-xml','Примеры кода'],helper:['book-open','Синтакс-помощник'],schemes:['workflow','Схемы'],materials:['folder-open','Материалы']}
+const persist=(key,val)=>{try{localStorage.setItem('dem.'+key,val)}catch{notify('Настройки доступны только в этой вкладке')}}
+let state={grade:5,done:[],saved:[],scores:{},notes:{}}
+try{Object.assign(state,JSON.parse(localStorage.getItem('dem.state')))}catch{}
+const save=()=>persist('state',JSON.stringify(state))
+let route='',timer,section=0,expanded=0
+const topicBy=id=>lessons.find(l=>l.id===id)
+const selected=()=>lessons.filter(l=>l.level<=state.grade)
+const done=l=>state.done.includes(l.id)
+const count=arr=>arr.filter(done).length
+const decl=(n,one,two,many)=>n+' '+(n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?two:many)
+const topics=n=>decl(n,'тема','темы','тем')
+const toast=$('#toast')
+function notify(msg){clearTimeout(timer);toast.textContent=msg;toast.classList.add('show');timer=setTimeout(()=>toast.classList.remove('show'),2500)}
+const siteName=document.title
+const brand=`<a href="#home" class="brand" aria-label="${siteName}"><img src="assets/mark.svg" alt="" width="34" height="34"><span>${siteName.replace('.','<b>.')}</b></span></a>`
+const grade=()=>`<div class="grade"><span>Цель</span><div class="segments" role="group" aria-label="Целевая оценка">${[3,4,5].map(n=>`<button data-act="grade" data-n="${n}" aria-pressed="${state.grade===n}">На ${n}</button>`).join('')}</div></div>`
+function side(){
+ const nav=keys=>keys.map(k=>`<a href="#${k}" ${route===k?'aria-current="page"':''}>${icon(pages[k][0])}${pages[k][1]}${k==='saved'&&state.saved.length?`<small>${state.saved.length}</small>`:''}</a>`).join('')
+ const group=selected(),n=count(group),pct=Math.round(n*100/group.length)
+ rail.innerHTML=`<div class="brandrow">${brand}${btn('menu','x','Закрыть меню','data-mobile')}</div>
+ <nav>${nav(['home','saved','score'])}<h3>Справочник</h3>${nav(['code','helper','schemes','materials'])}
+ <h3>Модули</h3>${modules.map(([name],i)=>`<a href="#m${i+1}" class="module-link" ${route==='m'+(i+1)||topicBy(route)?.mod===i+1?'aria-current="page"':''}><span>${i+1}</span>${['База данных','Каталог товаров','Авторизация','Заказы','Итоги и сдача'][i]}</a>`).join('')}</nav>
+ <div class="progress"><div><strong>Мой прогресс</strong><b>${pct}%</b></div><progress value="${n}" max="${group.length}" aria-label="Прогресс"></progress><small>Пройдено ${n} из ${topics(group.length)}</small></div>`
+}
+function bar(){
+ const dark=document.documentElement.dataset.theme==='dark'
+ $('#bar').innerHTML=`<div class="top">${btn('menu','menu','Открыть меню')}<label class="search">${icon('search')}<input type="search" id="search" aria-label="Поиск по темам и коду" placeholder="Поиск по темам и коду" autocomplete="off"><kbd>Ctrl K</kbd></label><div class="spacer"></div><a class="header-save" href="#saved" aria-label="Закладки">${icon('bookmark',20)}</a>${btn('theme',dark?'sun':'moon',dark?'Светлая тема':'Тёмная тема')}</div>`
+}
+function crumb(...pieces){return `<div class="crumb"><a href="#home">План подготовки</a>${pieces.map(([link,label])=>icon('chevron-right',14)+(link?`<a href="#${link}">${label}</a>`:`<span>${label}</span>`)).join('')}</div>`}
+function bookmark(l){
+ const has=state.saved.includes(l.id)
+ return btn('star','bookmark',has?'Убрать из закладок':'Добавить в закладки',`data-id="${l.id}" aria-pressed="${has}"`)
+}
+function item(l,extra='',anchor=''){
+ return `<div class="topic"><a href="#${l.id}${anchor}"><span class="tick ${done(l)?'checked':''}">${done(l)?icon('check',14):''}</span><div>${l.title}${extra?`<small>${extra}</small>`:''}</div><span class="level">На ${l.level}</span></a>${bookmark(l)}</div>`
+}
+function moduleRow(m){
+ const [title,im,sub]=modules[m-1],items=selected().filter(l=>l.mod===m),c=count(items)
+ return `<section class="mod"><button class="modHead" data-act="expand" data-n="${m}" aria-expanded="${expanded===m}"><span class="tile t${m}">${icon(im,25)}</span><span class="mtext"><b>${m}. ${title}</b><small>${sub}</small></span><span class="num">${c?c+' / '+items.length:topics(items.length)}</span>${icon('chevron-down')}</button>${expanded===m?`<div class="inside">${items.map(l=>item(l)).join('')}</div>`:''}</section>`
+}
+function home(){
+ const list=selected(),next=list.find(l=>!done(l)),n=count(list),p=plans[state.grade]
+ return `<div class="hero"><div><span class="mobile-name">${siteName}</span><h1>Подготовка к ДЭ по 1С</h1>
+ <p data-short="5 модулей · ${topics(list.length)}">5 модулей <i>·</i> ${topics(list.length)} <i>·</i> Практика на базе «ЧудоОбувь»</p>
+ <a class="primary" href="#${next?.id||'score'}">${next?n?'Продолжить':'Начать подготовку':'Сверить баллы'} ${icon('arrow-right',18)}</a></div>
+ <img src="assets/notebook.svg" alt=""></div>
+ <div class="row heading"><h2>План подготовки</h2>${grade()}</div>
+ <div class="aim"><a href="#score">${icon('target',16)} Документация ${p[2]===17?"":"от "}${p[2]} из 17 <i>·</i> Программа от ${p[3]} из 48 ${icon('chevron-right',14)}</a></div>
+ <div class="modules">${modules.map((_,i)=>moduleRow(i+1)).join('')}</div>
+ <section class="routeNote"><h3>${p[0]}</h3><p>${p[1]}</p><p>Уровни тем — рекомендуемый порядок. Оценку определяют критерии. Примеры сверены с материалами, запуск в 1С ещё не проверен.</p></section>`
+}
+// Emphasize identifiers in explanations while keeping copied source intact.
+const annotated=s=>esc(s).replace(/(?<![а-яёА-ЯЁa-zA-Z])(?:ТЧ_[А-ЯЁа-яё]+|[А-ЯЁ][а-яё]+(?:[А-ЯЁ][а-яё]+)+|Ctrl\+(?:Shift\+)?F[0-9]+|F7)(?![а-яёА-ЯЁa-zA-Z])/gu,'<code class="inline">$&</code>')
+const source=i=>docs[i]?`<a class="file" href="docs/${encodeURIComponent(docs[i])}" download>${icon('file-text')}<span>${docNames[i]}</span><small>${docs[i].split('.').pop().toUpperCase()}</small>${icon('file-down',17)}</a>`:''
+function diagram(i){
+ const url=i===8?'assets/ER_diagramma_pravilnaya.png':'assets/Blok-skhema.png'
+ return `<section class="diagram"><h2>${docNames[i]}</h2><button class="figure" data-act="view" data-url="${url}" aria-label="Увеличить схему"><img src="${url}" alt="${docNames[i]}"><span>${icon('zoom-in')} Увеличить</span></button><div class="row">${source(i)}<a class="accent" href="#${i===8?'er':'flow'}">Конспект ${icon('arrow-right',16)}</a></div></section>`
+}
+function syntax(s){
+ return s.split('\n').map(line=>line.split(/(\/\/.*|"(?:[^"]|"")*"|&[а-яёА-ЯЁ]+|[а-яёА-ЯЁ]+|\d+(?:\.\d+)?)/g).map(t=>{
+ let cls=t.startsWith('//')?'comment':t.startsWith('"')?'str':t.startsWith('&')?'anno':/^\d/.test(t)?'val':/^(процедура|конецпроцедуры|функция|конецфункции|пока|конеццикла|для|каждого|из|по|цикл|попытка|исключение|конецпопытки|вызватьисключение|если|иначе|иначеесли|тогда|конецесли|не|и|или|возврат|продолжить|прервать|асинх|ждать|новый|истина|ложь|неопределено|выбор|когда|конец|выбрать|как|сумма|левое|соединение|сгруппировать|где)$/i.test(t)?'kw':''
+ return cls?`<span class="${cls}">${esc(t)}</span>`:esc(t)
+ }).join('')).join('\n')
+}
+function block(key){
+ return `<div class="block" id="code-${key}"><div>${icon('code-xml',17)}<span>${codeLabels[key]}</span><button data-act="copy" data-id="${key}">${icon('copy',15)} Копировать</button></div><pre tabindex="0" aria-label="Код с горизонтальной прокруткой"><code>${syntax(snippets[key])}</code></pre></div>`
+}
+function hint(key){
+ const [title,body,sample]=helpers[key]
+ return `<details class="hint"><summary>${icon('book-open',17)}<strong>${title}</strong><small>${sample?'Есть пример':'Описание'}</small>${icon('chevron-down',16)}</summary><p>${body}</p></details>`
+}
+function callout(title,body,kind='info'){return `<div class="note ${kind}">${icon(kind==='ok'?'circle-check':kind==='warn'?'triangle-alert':'lightbulb',20)}<div><b>${title}</b><p>${body}</p></div></div>`}
+const linkList=keys=>keys.map(k=>`<a class="rel" href="#${k}">${topicBy(k)?.title||pages[k][1]} ${icon('arrow-up-right',16)}</a>`).join('')
+function lesson(l,anchor){
+ const list=selected(),idx=list.indexOf(l),next=list[idx+1],m=l.mod
+ const content=`<article>
+ ${crumb(['m'+m,'Модуль '+m],['','На '+l.level])}
+ <div class="row lessonHead"><h1>${l.title}</h1>${bookmark(l)}</div>
+ <p class="lead">${l.summary}</p>
+ <small class="status">${icon('info',15)} По материалам модуля ${m}. Проверка в самой 1С ещё не проводилась.</small>
+ ${idx<0?callout('Тема вне текущего плана',`Сейчас выбран маршрут на ${state.grade}. Его можно изменить на главной. Читать и сохранять можно любую тему.`):''}
+ <h2>Порядок действий</h2><ol class="steps">${l.steps.map(s=>`<li>${annotated(s)}</li>`).join('')}</ol>
+ ${l.table?`<div class="table"><table>${l.table.map((row,i)=>`<tr>${row.split('|').map(v=>i?`<td>${v}</td>`:`<th>${v}</th>`).join('')}</tr>`).join('')}</table></div>`:''}
+ ${l.scheme?diagram(l.scheme):''}
+ ${l.images?`<details class="shots"><summary>${icon('files',17)} Снимки из методички (${l.images.length}) ${icon('chevron-down',16)}</summary><div>${l.images.map((img,i)=>`<button data-act="view" data-url="assets/m${img}.png"><img loading="lazy" src="assets/m${img}.png" alt="Модуль ${m}, иллюстрация ${i+1}">${icon('zoom-in',16)}</button>`).join('')}</div></details>`:''}
+ ${l.note?callout('Обрати внимание',l.note,'warn'):''}
+ ${l.code?`<h2>${l.id==='tag'?'Выражение':'Код и место вставки'}</h2>${l.code.map(block).join('')}${l.explain?'<h3>Как это работает</h3>'+l.explain.map(t=>'<p>'+annotated(t)+'</p>').join(''):''}`:''}
+ ${l.help?`<h2>Что взять из Синтакс-помощника</h2><p>Поставь курсор на имя в модуле и нажми <kbd>Ctrl</kbd> + <kbd>F1</kbd>. Или открой <a class="accent" href="#helper">поиск в справке</a>.</p>${l.help.map(hint).join('')}`:''}
+ ${l.id.startsWith('import')?`<a class="rel" href="#materials">Учебные таблицы Excel ${icon('file-spreadsheet')}</a>`:''}
+ ${callout('Проверь себя',l.test,'ok')}
+ <details class="personal" ${state.notes[l.id]?'open':''}><summary>${icon('pen-line',17)} Мой конспект ${icon('chevron-down',16)}</summary><textarea aria-label="Мои заметки" placeholder="Что запомнить, где возникла ошибка…" maxlength="15000">${esc(state.notes[l.id]||'')}</textarea><small>Заметка хранится в этом браузере.</small></details>
+ <div class="row finish"><button data-act="done" data-id="${l.id}" aria-pressed="${done(l)}" class="outline">${icon('check',17)} ${done(l)?'Пройдено':'Отметить пройденным'}</button>
+ <a class="primary" href="#${idx<0?'home':next?.id||'score'}">${idx<0?'К плану':next?'Следующая тема':'К критериям'} ${icon('arrow-right',17)}</a></div>
+ <h3>Связанные темы</h3>${linkList(l.links||['home'])}${source(m-1)}</article>`
+ return content
+}
+const files=['Users','Sizes','Products','Stock_Items','Orders']
+function materials(){
+ return `<h1>Материалы</h1><p class="lead">${docs.length?'Исходные инструкции преподавателя и отдельные таблицы для тренировки.':'Таблицы для тренировки импорта и проверки остатков.'}</p><h2>Тренировка в Excel</h2>
+ <p>Учебные данные придуманы для этого сайта. Скачай все пять книг и используй чистую копию базы. Порядок загрузки указан ниже. Дата ввода остатков — 01.11.2026. Ячейки с именами фото пустые, картинки можно добавить вручную.</p>
+ ${files.map((f,i)=>`<a class="file" download href="examples/${f}_import.xlsx">${icon('file-spreadsheet')}<span>${i+1}. ${f}_import.xlsx</span>${icon('file-down',17)}</a>`).join('')}
+ ${callout('Контрольный результат','Заказ 1001 от 15.11.2026 содержит две строки на 7 500,50 ₽. Осталось 6 пар «Волна», 3 пары «Берег» и 5 пар «Лучи». При расчёте в декабре 2026 скидку получат только «Лучи». В другой месяц измени дату заказа и дату ввода перед загрузкой.','ok')}${linkList(['importBase'])}
+ ${docs.length?'<h2>Файлы преподавателя</h2>'+docs.map((_,i)=>source(i)).join(''):''}
+ <h2>Что проверено</h2><p>Маршруты составлены по пяти методичкам и декабрьским критериям. Раскладка меню показана по снимкам преподавателя. Названия методов и наличие примеров в разделе справки сверены с файлами Синтакс-помощника 1С 8.5.1.1522. Примеры кода адаптированы к общей системе имён сайта.</p><p>Клики, права и выполнение кода в 1С не проверены. Перед сдачей сверяй с вариантом и проверяй на учебной базе. Уровни тем рекомендуют последовательность подготовки и не гарантируют балл.</p>`
+}
+const maxima=[[2,2,5,4,4],[2,2,2,2,1,1,1,2,2,2,2,1,1,1,2,2,2,2,2,1,2,1,2,1,2,1,2,2,2]]
+const targets=[['er','flow','manual','manual','manual'],['importBase','export','stock','discount','brand','brand','validate','brand','list','tag','login','login','checks','checks','searching','sort','filter','filter','checkout','validate','checkout','checkout','checkout','sizes','total','checkout','total','total','export']]
+const points=k=>maxima[k].reduce((a,_,i)=>a+(state.scores[k+'-'+i]||0),0)
+const fmt=n=>String(n).replace('.',',')
+function marks(){
+ return ['Документация','Программа'].map((name,k)=>{
+ const n=points(k),g=[5,4,3].find(v=>n>=plans[v][2+k])
+ return `<button data-act="tab" data-n="${k}" aria-pressed="${k===section}">${name}<b>${fmt(n)} / ${k?48:17}</b><small>${g?'Оценка '+g:'Ниже порога'}</small></button>`
+ }).join('')
+}
+function scores(){
+ return `<h1>Критерии оценки</h1><p class="lead">Выбери часть работы и раскрой критерий. Отметь описание, которое соответствует результату. Прогресс чтения на баллы не влияет.</p>
+ <div class="marks">${marks()}</div>
+ <p>Пороги на 3, 4 и 5 — ${section?'30, 38 и 43 из 48':'14, 15 и 17 из 17'}. В строках без явно указанных баллов промежуточный уровень принят за 1 из 2.</p>
+ ${rubric[section].map(([title,opts],i)=>{
+ const key=section+'-'+i,limit=maxima[section][i],ref=targets[section][i]
+ if(opts.length===4)opts=[opts[0],opts[1]+' '+opts[2],opts[3]]
+ return `<details class="criterion"><summary><span>${i+1}. ${esc(title)}</span><b id="p${key}">${fmt(state.scores[key]||0)} / ${limit}</b>${icon('chevron-down',16)}</summary>
+ ${opts.map((t,j)=>{const val=j*limit/(opts.length-1)
+ return `<label><input type="radio" name="${key}" value="${val}" ${state.scores[key]===val?'checked':''}><b>${fmt(val)}</b><span>${esc(t.replace(/^[\d,]+\s*[–-]?\s*/,''))}</span></label>`}).join('')}${linkList([ref])}</details>`
+ }).join('')}${source(5+section)}`
+}
+function searchFor(value){
+ const norm=s=>s.toLowerCase().replaceAll('ё','е')
+ const words=norm(value).trim().split(/\s+/)
+ const list=lessons.filter(l=>{
+ const haystack=norm([modules[l.mod-1][0],...Object.values(l),...(l.code||[]).map(k=>snippets[k]),...(l.help||[]).map(k=>helpers[k]),state.notes[l.id]].join(' '))
+ return words.every(w=>haystack.includes(w))
+ }).sort((a,b)=>Number(norm(b.title).includes(words[0]))-Number(norm(a.title).includes(words[0])))
+ const hits=Object.keys(helpers).filter(k=>words.every(w=>norm(helpers[k].join(' ')).includes(w)))
+ main.innerHTML=`<div class="row"><h1>Поиск</h1><button class="outline" data-act="clear">Сбросить</button></div><p>${topics(list.length)} по всем уровням подготовки</p>${list.map(l=>item(l,'Модуль '+l.mod+' · '+modules[l.mod-1][0])).join('')}${hits.length?'<h2>Синтакс-помощник</h2>'+hits.map(hint).join(''):''}${!list.length&&!hits.length?callout('Не удалось найти тему','Попробуй «фото», «регистры» или имя процедуры, например ПересчитатьСтроку.'):''}`
+}
+function render(){
+ const l=topicBy(route),isMod=/^m[1-5]$/.test(route),m=Number(route[1])
+ const title=l?.title||pages[route]?.[1]||(isMod?modules[m-1][0]:'План подготовки')
+ document.title=route==='home'?siteName:title+' · '+siteName
+ side()
+ if(l)main.innerHTML=lesson(l)
+ else if(isMod)main.innerHTML=crumb(['','Модуль '+m])+`<div class="row heading"><h1>${title}</h1>${grade()}</div><p>${modules[m-1][2]}</p>${selected().filter(t=>t.mod===m).map(t=>item(t)).join('')}${source(m-1)}`
+ else if(route==='score')main.innerHTML=scores()
+ else if(route==='materials')main.innerHTML=materials()
+ else if(route==='schemes')main.innerHTML='<h1>Схемы</h1><p>Нажми на схему, чтобы рассмотреть детали.</p>'+diagram(8)+diagram(9)
+ else if(route==='helper')main.innerHTML=`<h1>Синтакс-помощник</h1><p class="lead">«Умный человечек» — встроенный справочник по языку 1С. Смотри, какие части решения можно восстановить по справке.</p>
+ <ol class="steps"><li>В Конфигураторе открой Справка → Синтакс-Помощник или нажми Ctrl+Shift+F1. На вкладке Индекс начни вводить имя метода. Если он уже в коде, поставь на него курсор и нажми Ctrl+F1.</li><li>Проверь объект в заголовке. У таблицы и диалога могут быть одноимённые методы. В «Доступность» сверь, где работает код — на клиенте или сервере.</li><li>Перейди к «Примеру», если он есть. Скопируй подходящий фрагмент, замени имена объектов, проверь параметры и вызови проверку модуля через Ctrl+F7.</li></ol><h2>Что искать в справке</h2>${Object.keys(helpers).map(hint).join('')}<p>Проверено по локальной справке 8.5.1.1522. <a class="accent" href="https://v8.1c.ru/platforma/sintaks-pomoshchnik/" target="_blank" rel="noopener">Описание на сайте 1С</a></p>`
+ else if(route==='saved')main.innerHTML='<h1>Закладки</h1>'+(state.saved.length?state.saved.map(topicBy).filter(Boolean).map(t=>item(t,'Модуль '+t.mod)).join(''):callout('Здесь будут твои темы','Нажми на значок закладки в конспекте или рядом с названием темы. Закладки сохраняются на этом устройстве.'))+linkList(['home'])
+ else if(route==='code')main.innerHTML=`<h1>Примеры кода</h1><p class="lead">Открой тему, чтобы перейти к коду и разбору. Перед вставкой проверь имена полей и условия в начале конспекта. В 1С примеры ещё не запускались.</p>${modules.map(([name],i)=>`<h2>${i+1}. ${name}</h2>${lessons.filter(t=>t.mod===i+1&&t.code).map(t=>item(t,t.code.map(k=>codeLabels[k]).join(' / '),'/'+t.code[0])).join('')}`).join('')}`
+ else main.innerHTML=home()
+}
+function menu(open){
+ document.body.classList.toggle('open',open)
+ $('#veil').hidden=!open
+}
+function navigate(){
+ menu(false)
+ const [id,anchor]=location.hash.slice(1).split('/')
+ route=id||'home'
+ $('#search').value=''
+ render()
+ main.focus({preventScroll:true})
+ const destination=anchor&&document.getElementById('code-'+anchor)
+ if(destination){
+  const scrollToCode=()=>{if(destination.isConnected)destination.scrollIntoView({block:'start'})}
+  scrollToCode()
+  document.fonts?.ready.then(scrollToCode)
+ }
+ else window.scrollTo(0,0)
+}
+async function copy(key,button){
+ const s=snippets[key]
+ try{
+  try{await navigator.clipboard.writeText(s)}catch{
+   const tmp=document.createElement('textarea')
+   tmp.value=s;tmp.style='position:fixed;left:-5000px';document.body.append(tmp);tmp.select()
+   try{if(!document.execCommand('copy'))throw Error()}finally{tmp.remove();button.focus()}
+  }
+  button.innerHTML=icon('check',15)+' Скопировано'
+  setTimeout(()=>button.innerHTML=icon('copy',15)+' Копировать',1800)
+ }catch{
+  const sel=window.getSelection();sel.selectAllChildren(button.closest('.block').querySelector('code'))
+  notify('Код выделен. Нажми Ctrl+C')
+ }
+}
+$('#veil').onclick=()=>menu(false)
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a')
+ if(a){menu(false);if(a.hash&&a.hash===location.hash){e.preventDefault();navigate()}return}
+ const b=e.target.closest('button[data-act]')
+ if(!b)return
+ const {act,id,url}=b.dataset,n=+b.dataset.n
+ if(act==='theme'){
+  const theme=document.documentElement.dataset.theme==='dark'?'light':'dark'
+  document.documentElement.dataset.theme=theme;persist('theme',theme)
+  const term=$('#search').value;bar();$('#search').value=term
+ }else if(act==='menu')menu(!document.body.classList.contains('open'))
+ else if(act==='expand'){
+  expanded=expanded===n?0:n
+  $('.modules').innerHTML=modules.map((_,i)=>moduleRow(i+1)).join('')
+  const head=$(`[data-act="expand"][data-n="${n}"]`);head.focus({preventScroll:true})
+  if(expanded&&head.getBoundingClientRect().top>window.innerHeight*.57)head.scrollIntoView({block:'start'})
+ }else if(act==='grade'){state.grade=n;save();render()}
+ else if(act==='star'||act==='done'){
+  const arr=act==='star'?state.saved:state.done,has=arr.includes(id)
+  if(has)arr.splice(arr.indexOf(id),1);else arr.push(id)
+  save();side()
+  if(act==='star'){
+   if(route==='saved'&&!$('#search').value)render()
+   else b.outerHTML=bookmark(topicBy(id))
+   notify(has?'Закладка удалена':'Тема в закладках')
+  }else{
+   b.setAttribute('aria-pressed',String(!has))
+   b.innerHTML=icon('check',17)+(has?' Отметить пройденным':' Пройдено')
+   notify(has?'Отметка снята':'Прогресс сохранён')
+  }
+ }else if(act==='copy')copy(id,b)
+ else if(act==='clear')navigate()
+ else if(act==='tab'){section=n;render()}
+ else if(act==='view'){
+  viewer.innerHTML=`<div>${btn('zoom','zoom-in','Изменить масштаб')}${btn('close','x','Закрыть')}</div><section><img src="${url}" alt="Иллюстрация из методички"></section>`
+  viewer.showModal()
+ }else if(act==='zoom')viewer.querySelector('img').classList.toggle('big')
+ else if(act==='close')viewer.close()
+})
+viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close();if(e.target.tagName==='IMG')e.target.classList.toggle('big')})
+document.addEventListener('input',e=>{
+ const el=e.target
+ if(el.id==='search'){
+  if(el.value.trim())searchFor(el.value);else render()
+  window.scrollTo(0,0)
+ }else if(el.tagName==='TEXTAREA'){state.notes[route]=el.value;save()}
+ else if(el.type==='radio'){
+  state.scores[el.name]=+el.value;save()
+  $('.marks').innerHTML=marks()
+  document.getElementById('p'+el.name).textContent=fmt(+el.value)+' / '+maxima[section][+el.name.split('-')[1]]
+ }
+})
+document.addEventListener('keydown',e=>{
+ if(viewer.open)return
+ if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();menu(false);$('#search').focus();$('#search').select()}
+ if(e.key==='Escape'){menu(false);if($('#search').value)navigate()}
+ if(e.key==='Enter'&&e.target.id==='search'&&e.target.value.trim())main.querySelector('.topic a')?.click()
+})
+window.addEventListener('hashchange',navigate)
+bar();navigate()

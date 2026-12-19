@@ -73,6 +73,10 @@ main{padding-top:34px;padding-bottom:72px;overflow-wrap:anywhere}
 .hero h1{font-size:36px;color:#241e43;letter-spacing:-.038em}
 .hero img{height:106%;width:43%;object-fit:contain;position:absolute;right:1%;top:-3%;z-index:-1}
 .hero p{margin:10px 0 25px;color:#60587e;font-size:14px}
+.hero-actions{display:flex;align-items:center;gap:12px 21px;flex-wrap:wrap}
+.download-link{color:var(--purple);font-size:14px;font-weight:600;gap:7px;min-height:36px}
+.download-link:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:1100px){.hero-actions{flex-direction:column;align-items:flex-start;gap:5px}}
 [data-theme=dark] .hero{background:linear-gradient(110deg,#2c2549,#372c63)}
 [data-theme=dark] .hero h1{color:#faf8ff}
 [data-theme=dark] .hero p{color:#d2c9ec}
@@ -180,6 +184,27 @@ pre code{font:inherit}
 .file span,.rel svg{margin-right:auto}
 .rel svg{margin:0 0 0 auto}
 .file svg{color:var(--sub)}
+.downloads{border:1px solid var(--line);border-radius:17px;overflow:hidden;margin:22px 0 34px}
+.bundle{background:var(--lav);display:flex;gap:18px;align-items:center;padding:24px}
+.bundle h2{margin:0;font-size:21px}
+.bundle p{font-size:14px;line-height:1.55;margin:6px 0 0}
+.bundle .primary{flex:none}
+.download-list{padding:0 20px}
+.download-list details:last-child,.download-list details .file:last-child{border-bottom:0}
+.download-list summary{font-size:14px;gap:10px;padding:14px 5px}
+.download-list .file>svg:first-child,.download-list summary>svg:first-child{color:var(--purple)}
+.download-list .file>svg:last-child{color:var(--purple)}
+.download-list details .file{padding-left:33px;font-weight:450}
+.download-list details p{font-size:14px;margin:0;padding:0 5px 12px}
+@media(max-width:720px){
+ .bundle{flex-direction:column;align-items:flex-start;padding:18px;gap:14px}
+ .bundle h2{font-size:19px}
+ .bundle .primary{width:100%;padding-inline:8px;gap:8px}
+ .download-list{padding:0 10px}
+ .download-list .file,.download-list summary{gap:7px;line-height:1.45}
+ .download-list details .file{padding-left:5px}
+ .download-link{font-size:13px}
+}
 .marks{gap:12px;margin:22px 0;position:sticky;top:76px;padding:8px 0;background:var(--bg)}
 .marks button{display:grid;gap:2px;justify-items:start;justify-content:start;padding:15px 20px;flex:1;border:1px solid var(--line);border-radius:12px;font-size:14px;background:var(--bg)}
 .marks b{font-size:24px}

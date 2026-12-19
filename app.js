@@ -49,12 +49,12 @@ function home(){
  const list=selected(),next=list.find(l=>!done(l)),n=count(list),p=plans[state.grade]
  return `<div class="hero"><div><span class="mobile-name">${siteName}</span><h1>Подготовка к ДЭ по 1С</h1>
  <p data-short="5 модулей · ${topics(list.length)}">5 модулей <i>·</i> ${topics(list.length)} <i>·</i> Практика на базе «ЧудоОбувь»</p>
- <a class="primary" href="#${next?.id||'score'}">${next?n?'Продолжить':'Начать подготовку':'Сверить баллы'} ${icon('arrow-right',18)}</a></div>
+ <div class="hero-actions"><a class="primary" href="#${next?.id||'score'}">${next?n?'Продолжить':'Начать подготовку':'Сверить баллы'} ${icon('arrow-right',18)}</a>
+ <a class="download-link" href="#materials">${icon('file-down',17)} Скачать материалы</a></div></div>
  <img src="assets/notebook.svg" alt=""></div>
  <div class="row heading"><h2>План подготовки</h2>${grade()}</div>
  <div class="aim"><a href="#score">${icon('target',16)} Документация ${p[2]===17?"":"от "}${p[2]} из 17 <i>·</i> Программа от ${p[3]} из 48 ${icon('chevron-right',14)}</a></div>
  <div class="modules">${modules.map((_,i)=>moduleRow(i+1)).join('')}</div>
- <a class="rel" href="#materials">${icon('files',18)} Архив «Чудо Обувь» и подготовка таблиц ${icon('arrow-right',16)}</a>
  <section class="routeNote"><h3>${p[0]}</h3><p>${p[1]}</p><p>Уровни тем — рекомендуемый порядок. Оценку определяют критерии. Примеры сверены с материалами, запуск в 1С ещё не проверен.</p></section>`
 }
 // Emphasize identifiers in explanations while keeping copied source intact.
@@ -107,17 +107,38 @@ const files=['Users','Sizes','Products','Stock_Items','Orders']
 const mirror='https://edenwolferdane.github.io/demo-exam2027/downloads/'
 const exampleFile=(id,ext)=>mirror+'kim/Прил_'+id+'_ОЗ_КИМ_09.02.07-2-2027.'+ext
 const external=(name,url,kind)=>`<a class="file" href="${url}" target="_blank" rel="noopener noreferrer">${icon('file-text')}<span>${name}</span><small>${kind}</small>${icon('arrow-up-right',17)}</a>`
-function materials(){
- return `<article><h1>Материалы</h1><p class="lead">Открытый образец «Чудо Обувь» · Программист · 09.02.07-2-2027</p>
- <p>Для полной тренировки скачай приложение 2. Внутри пять книг Excel, 31 фото в Images, логотип, значок приложения и заглушка picture.png. На экзамене файлы и условия могут отличаться.</p>
- <a class="primary" href="${exampleFile(2,'rar')}" target="_blank" rel="noopener noreferrer">${icon('file-down',18)} Скачать архив · RAR, 1,1 МБ</a>
- <p>Документы и архив открываются с учебного зеркала EdenwolfErdane. Нужен интернет. В банке ИРПО проверь шифр комплекта и выбери приложения к образцу задания.</p>
+const downloadFile=(name,path,kind)=>`<a class="file" href="${path}" download>${icon(kind==='XLSX'?'file-spreadsheet':kind==='DOCX'?'file-text':'folder-open',18)}<span>${name}</span><small>${kind}</small>${icon('file-down',17)}</a>`
+function downloads(){
+ const names=['Пользователи','Размеры','Товары','Остатки','Заказы']
+ return `<section class="downloads" aria-labelledby="download-title">
+ <div class="bundle"><div><h2 id="download-title">Скачать материалы</h2>
+ <p>Задания, описание, руководство по стилю, пять таблиц Excel, 31 фото, логотип, значок и памятка по импорту.</p></div>
+ <a class="primary" href="ChudoObuv-2027.zip" download>${icon('file-down',18)} Скачать всё · ZIP, 1,2 МБ</a></div>
+ <div class="download-list">
+ ${downloadFile('Задания и пример вариативной части','downloads/tasks.docx','DOCX')}
+ ${downloadFile('Приложение 1 · Описание и роли','downloads/description.docx','DOCX')}
+ ${downloadFile('Приложение 2 · Исходные таблицы и изображения','downloads/resources.rar','RAR')}
+ ${downloadFile('Приложение 3 · Руководство по стилю','downloads/style-guide.docx','DOCX')}
+ ${downloadFile('Фото, заглушка, логотип и значок','downloads/Images.zip','ZIP')}
+ <details><summary>${icon('file-spreadsheet',18)}Таблицы образца по отдельности ${icon('chevron-down',16)}</summary>
+ ${files.map((f,i)=>downloadFile(names[i]+' · '+f+'_import.xlsx','downloads/'+f+'_import.xlsx','XLSX')).join('')}</details>
+ <details><summary>${icon('book-open',18)}Мини-набор для тренировки ${icon('chevron-down',16)}</summary>
+ <p>Это пять маленьких таблиц с вымышленными данными. Сохрани их в отдельную папку, имена совпадают с файлами образца.</p>
+ ${files.map((f,i)=>downloadFile((i+1)+'. '+f+'_import.xlsx','examples/'+f+'_import.xlsx','XLSX')).join('')}</details>
+ <details><summary>${icon('arrow-up-right',18)}Исходные ссылки и банк ИРПО ${icon('chevron-down',16)}</summary>
+ <p>Открытый образец с учебного зеркала EdenwolfErdane. На экзамене файлы и условия могут отличаться. Сверь шифр комплекта в банке ИРПО.</p>
  ${external('Банк оценочных материалов ИРПО','https://bom.firpo.ru/Public/6397','БОМ')}
  ${external('Задания и пример вариативной части',mirror+'Задания.docx','DOCX')}
  ${external('Приложение 1 · Описание и роли',exampleFile(1,'docx'),'DOCX')}
+ ${external('Приложение 2 · Таблицы и изображения',exampleFile(2,'rar'),'RAR')}
  ${external('Приложение 3 · Руководство по стилю',exampleFile(3,'docx'),'DOCX')}
+ </details></div></section>`
+}
+function materials(){
+ return `<article><h1>Материалы</h1><p class="lead">Открытый образец «Чудо Обувь» · Программист · 09.02.07-2-2027</p>
+ ${downloads()}
  <h2>Как подготовить архив</h2>
- <ol class="steps"><li>Распакуй RAR целиком в отдельную папку, например D:&#92;DE&#92;. Сохрани оригиналы. Для тренировки сделай копию с той же структурой. Скопируй picture.png в папку Images рабочей копии для моделей без фото. Не смешивай её с маленькими книгами ниже — имена совпадают.</li>
+ <ol class="steps"><li>Распакуй полный ZIP или приложение 2 в отдельную папку, например D:&#92;DE&#92;. Сохрани оригиналы. Для тренировки сделай копию с той же структурой. Если скачал RAR, скопируй picture.png в Images для моделей без фото. В полном ZIP заглушка уже на месте.</li>
  <li>Сравни названия из Products_import.xlsx со столбцами A и B склада, E и F заказов. Код на сайте учитывает три расхождения из таблицы ниже. Если используешь другой код, внеси правки вручную в рабочую копию. Сверяй значения, номера строк могут меняться.</li>
  <li>В 1С задай длину поля Состав 200. В поле ПапкаФото укажи полный путь с завершающим разделителем, например D:&#92;DE&#92;Images&#92;. ДатаОстатков — 01.04.2026, до первого заказа 02.04.2026. Сохрани и закрой книги перед загрузкой.</li></ol>
  <div class="table"><table><tr><th>Ячейка</th><th>Что проверить в Products_import.xlsx</th></tr>
@@ -130,9 +151,8 @@ function materials(){
  ${[['Users','20 пользователей','importPeople'],['Sizes','35 размеров','importPeople'],['Products','31 модель','importItems'],['Stock_Items','92 строки · 1 274 пары','importStock'],['Orders','30 строк · 10 заказов','importOrders']].map(([name,result,id],i)=>`<a href="#${id}" class="rel">${i+1}. ${name} · ${result} ${icon('arrow-right',16)}</a>`).join('')}
  ${callout('После проведения всех заказов','Продано 36 пар. На складе остаётся 1 238. Заказ № 1 даёт 4 980 ₽, все десять — 341 770 ₽ по ценам из Orders. Если отличаются только суммы, проверь, не заменил ли ты исторические цены текущими.','ok')}
  ${linkList(['importBase','photo','audit'])}
- <h2>Мини-набор без интернета</h2>
- <p>Учебные данные придуманы для этого сайта. Скачай все пять книг и используй чистую копию базы. Порядок загрузки указан ниже. Дата ввода остатков — 01.11.2026. Ячейки с именами фото пустые, картинки можно добавить вручную.</p>
- ${files.map((f,i)=>`<a class="file" download href="examples/${f}_import.xlsx">${icon('file-spreadsheet')}<span>${i+1}. ${f}_import.xlsx</span>${icon('file-down',17)}</a>`).join('')}
+ <h2>Проверка мини-набора</h2>
+ <p>Для пяти книг из раздела «Мини-набор для тренировки» используй чистую копию базы. Загружай их в том же порядке, что и полный образец. Дата ввода остатков — 01.11.2026. Ячейки с именами фото пустые, картинки можно добавить вручную.</p>
  ${callout('Контрольный результат','Заказ 1001 от 15.11.2026 содержит две строки на 7 500,50 ₽. Осталось 6 пар «Волна», 3 пары «Берег» и 5 пар «Лучи». При расчёте в декабре 2026 скидку получат только «Лучи». В другой месяц измени дату заказа и дату ввода перед загрузкой.','ok')}${linkList(['importBase'])}
  ${docs.length?'<h2>Файлы преподавателя</h2>'+docs.map((_,i)=>source(i)).join(''):''}
  <h2>Что проверено</h2><p>Маршруты составлены по пяти методичкам и декабрьским критериям. Раскладка меню показана по снимкам преподавателя. Названия методов и наличие примеров в разделе справки сверены с файлами Синтакс-помощника 1С 8.5.1.1522. Примеры кода адаптированы к общей системе имён сайта.</p><p>Клики, права и выполнение кода в 1С не проверены. Перед сдачей сверяй с вариантом и проверяй на учебной базе. Уровни тем рекомендуют последовательность подготовки и не гарантируют балл.</p></article>`

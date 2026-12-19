@@ -6,7 +6,7 @@ const icon=(name,size=19)=>`<svg aria-hidden="true" width="${size}" height="${si
 const btn=(action,name,label,attr='')=>`<button class="square" data-act="${action}" title="${esc(label)}" aria-label="${esc(label)}" ${attr}>${icon(name)}</button>`
 const pages={home:['house','План подготовки'],saved:['bookmark','Закладки'],score:['chart-no-axes-column','Критерии оценки'],code:['code-xml','Примеры кода'],helper:['book-open','Синтакс-помощник'],schemes:['workflow','Схемы'],materials:['folder-open','Материалы']}
 const persist=(key,val)=>{try{localStorage.setItem('dem.'+key,val)}catch{notify('Настройки доступны только в этой вкладке')}}
-let state={grade:5,done:[],saved:[],scores:{},notes:{}}
+let state={grade:5,done:[],saved:[],scores:{}}
 try{Object.assign(state,JSON.parse(localStorage.getItem('dem.state')))}catch{}
 const save=()=>persist('state',JSON.stringify(state))
 let route='',timer,section=0,expanded=0
@@ -76,7 +76,7 @@ function block(key){
 }
 function hint(key){
  const [title,body,sample]=helpers[key]
- return `<details class="hint"><summary>${icon('book-open',17)}<strong>${title}</strong><small>${sample?'Есть пример':'Описание'}</small>${icon('chevron-down',16)}</summary><p>${body}</p></details>`
+ return `<section class="hint"><h3>${esc(title)} <small>${sample?'Есть пример':'Описание'}</small></h3><p>${esc(body)}</p></section>`
 }
 function callout(title,body,kind='info'){return `<div class="note ${kind}">${icon(kind==='ok'?'circle-check':kind==='warn'?'triangle-alert':'lightbulb',20)}<div><b>${title}</b><p>${body}</p></div></div>`}
 const linkList=keys=>keys.map(k=>{
@@ -114,50 +114,46 @@ function routeGuide(){
  ${linkList(route==='score'?['materials']:['score','materials'])}</details>`
 }
 function guidance(l){
- const g=guide[l.id], keys=[...new Set(l.help)]
- return `<aside class="guide"><b>${icon('book-open',18)} ${keys.length?'Синтакс-помощник':'Где выполнять'}</b>
- ${g.ui?`<p>${g.ui}</p>`:''}
- ${keys.length?`<p>В Конфигураторе нажми <kbd>Ctrl+Shift+F1</kbd> → «Индекс». Введи название из подсказки ниже, выбери нужный объект и открой статью. В модуле поставь курсор на имя и нажми <kbd>Ctrl+F1</kbd>.</p>
- <div class="guide-links">${keys.map(k=>`<a href="#${l.id}/help-${k}">${helpers[k][0].split('.').pop()}<small>${helpers[k][2]?'пример':'описание'}</small></a>`).join('')}</div>`:'<p>Здесь Синтакс-помощник не понадобится. Следуй шагам ниже.</p>'}
- </aside>`
+ if(!l.help.length)return `<p class="guide">${esc(l.ui||'Этот шаг выполняется без Синтакс-помощника.')}</p>`
+ return `<aside class="guide">${l.ui?esc(l.ui)+' ':''}<b>Синтакс-помощник</b> · <kbd>Ctrl+Shift+F1</kbd> → Индекс. В модуле нажми <kbd>Ctrl+F1</kbd> на имени.
+ <div class="guide-links">${l.help.map(k=>`<a href="#${l.id}/help-${k}">${helpers[k][0].split('.').pop()} <small>${helpers[k][2]?'пример':'описание'}</small></a>`).join('')}</div></aside>`
 }
 function inlineHelp(key){
  const [title,body,sample]=helpers[key]
- return `<div class="inline-help" id="help-${key}"><strong>${icon('book-open',16)}${title}</strong><p>Индекс → «${title.split('.').pop()}» → ${sample?'раздел «Пример»':'описание и параметры'}. ${body}</p></div>`
+ return `<p class="inline-help" id="help-${key}"><strong>${esc(title)}</strong> · ${sample?'в справке есть пример':'в справке есть описание'}. ${esc(body)}</p>`
 }
 function illustrations(shots){
- const show=shots.filter(([,id])=>docs.length||!['3-3','5-14'].includes(id))
+ const show=shots.filter(([id])=>docs.length||!['3-3','5-14'].includes(id))
  if(!show.length)return ''
- return `<div class="examples-grid">${show.map(([,id,label])=>{
+ return `<div class="examples-grid">${show.map(([id,label])=>{
   const url='assets/'+(excerpts.has(id)?'steps/':'')+'m'+id+'.png'
-  return `<figure><button class="figure" data-act="view" data-url="${url}" aria-label="Увеличить · ${esc(label)}"><img loading="lazy" src="${url}" alt="${esc(label)}"><span>${icon('zoom-in',15)}</span></button><figcaption>${label}</figcaption></figure>`
+  return `<figure><button class="figure" data-act="view" data-url="${url}" aria-label="Увеличить · ${esc(label)}"><img loading="lazy" src="${url}" alt="${esc(label)}"></button><figcaption>${icon('zoom-in',15)}<span>${esc(label)}</span></figcaption></figure>`
  }).join('')}</div>`
 }
-// These checks depend on the selected plan, even when the lesson is shared.
-const stepHints={
- stock:{6:['На 3 введи данные вручную. Полная загрузка из Excel в этот план не входит.','На 4 проверь движения на ручном примере. Форму загрузки подготовишь дальше.','На 5 проверь пример в отдельной копии. Для импорта открой пустую базу с той же конфигурацией.']},
- searching:{4:['На 3 проверь поиск отдельно. Сортировка и фильтр в этот план не входят.','После настройки фильтра вернись к поиску и проверь все три функции вместе.','После настройки фильтра проверь поиск и сортировку на импортированных товарах.']},
- sizes:{1:['На 3 заполни категорию, производство и цену вручную по карточке товара. Для выбора размера автозаполнение не требуется.','Пока заполни категорию, производство и цену вручную. Дальше настроишь их подстановку.','Для пробы возьми товар с положительным остатком из загруженных данных. До настройки автозаполнения перенеси поля из карточки вручную.']},
- manual:{2:['На 3 покажи поиск и оформление заказа с ручным вводом. Снимай только те действия, которые работают в твоей базе.','Покажи также сортировку по цене, фильтр категории и автозаполнение строки.','Покажи сортировку, фильтр и автозаполнение на данных из загруженных книг.']}
+function stepTable(rows,title){
+ const cells=(row,tag)=>row.split('|').map(v=>`<${tag}${tag==='th'?' scope="col"':''}>${esc(v)}</${tag}>`).join('')
+ const long=rows.slice(1).some(r=>r.split('|').some(v=>/\S{15}/u.test(v)))
+ return `<div class="table${long?' long-fields':''}"><table aria-label="${esc(title)}" data-labels="${esc(rows[0].replace('|',' → '))}"><thead><tr>${cells(rows[0],'th')}</tr></thead><tbody>${rows.slice(1).map(row=>`<tr${row.split('|')[0]===row.split('|')[1]?' class="same-value"':''}>${cells(row,'td')}</tr>`).join('')}</tbody></table></div>`
 }
-function lessonStep(l,text,index){
- const step=index+1,g=guide[l.id],code=g.code?.[step]?.split(' ')||[]
- const detailKeys=g.help?.[step]?.split(' ')||[]
- const firstCode=code.length&&code[0]===l.code[0]
- const lastCode=code.length&&code.at(-1)===l.code.at(-1)
- const hint=stepHints[l.id]?.[step]?.[state.grade-3]
- return `<li>${annotated(text)}${hint?`<p class="step-hint">${annotated(hint)}</p>`: ''}
- ${g.link===step||step===1&&l.id.startsWith('import')?'<a class="rel" href="#materials">Скачать материалы и сверить исходные данные '+icon('arrow-right',16)+'</a>':''}
- ${l.id==='sizes'&&step===5&&state.grade>=4?linkList(['fill']):''}
- ${l.id==='loader'&&step===4?linkList(['photo']):''}
- ${l.id==='manual'&&step===1?source(7):''}
- ${g.table===step?`<div class="table"><table>${l.table.map((row,i)=>`<tr>${row.split('|').map(v=>i?`<td>${v}</td>`:`<th>${v}</th>`).join('')}</tr>`).join('')}</table></div>`:''}
- ${g.scheme===step?diagram(l.scheme):''}
- ${illustrations((g.shots||[]).filter(row=>row[0]===step))}
- ${detailKeys.map(inlineHelp).join('')}
- ${firstCode&&l.note?callout('Обрати внимание',l.note,'warn'):''}
- ${code.map(block).join('')}
- ${lastCode&&l.explain?`<div class="explanation"><b>Как это работает</b>${l.explain.map(t=>'<p>'+annotated(t)+'</p>').join('')}</div>`:''}
+function lessonStep(s,index){
+ const hint=s.hint?.[state.grade-3]
+ const links=s.action&&topicBy(s.action).level<=state.grade?[s.action]:[]
+ return `<li id="step-${index+1}"><h2>${esc(s.title)}</h2><p>${annotated(s.text)}</p>
+ ${s.materials?'<a class="rel" href="#materials">Скачать материалы '+icon('arrow-right',16)+'</a>':''}
+ ${s.document?source(s.document):''}
+ ${s.example?downloadFile('Мини-набор · '+s.example+'_import.xlsx','examples/'+s.example+'_import.xlsx','XLSX'):''}
+ ${s.table?stepTable(s.table,s.title):''}
+ ${s.scheme?diagram(s.scheme):''}
+ ${s.shots?illustrations(s.shots):''}
+ ${s.after?`<p>${annotated(s.after)}</p>`:''}
+ ${s.reference?'<a class="ref-link" href="https://1c-dn.com/library/tutorials/practical_developer_guide_catalog_code_and_description/" target="_blank" rel="noopener noreferrer">Руководство 1С · рисунки 3.20–3.22 (англ.) '+icon('arrow-up-right',14)+'</a>':''}
+ ${hint?`<p class="step-hint">${annotated(hint)}</p>`:''}
+ ${s.note?`<p class="step-note">${annotated(s.note)}</p>`:''}
+ ${s.help?s.help.split(' ').map(inlineHelp).join(''):''}
+ ${s.code?block(s.code):''}
+ ${s.explain?`<div class="explanation">${s.explain.map(t=>'<p>'+annotated(t)+'</p>').join('')}</div>`:''}
+ ${(s.tips||[]).map(([label,body])=>`<div class="tip"><h3>${esc(label)}</h3><p>${annotated(body)}</p></div>`).join('')}
+ ${linkList(links)}
  </li>`
 }
 function relatedCriteria(l){
@@ -168,20 +164,19 @@ function relatedCriteria(l){
 }
 function lesson(l){
  const list=selected(),idx=list.indexOf(l),next=list[idx+1],m=l.mod
+ const criteria=relatedCriteria(l)
  const related=(l.links||[]).filter(k=>!topicBy(k)||topicBy(k).level<=state.grade)
- const content=`<article>
+ const content=`<article class="lesson">
  ${crumb(['m'+m,'Модуль '+m],['',topicLevel(l)])}
  <div class="row lessonHead"><h1>${l.title}</h1>${bookmark(l)}</div>
  <p class="lead">${l.summary}</p>
- <small class="status">${icon('info',15)} Модуль ${m} · ${l.mod===5?'Отдельная оценка в методичке не указана.':l.level===5?'Часть полного импорта на 5.':l.level===4?'Эта тема добавляется на 4 и остаётся в плане на 5.':'Основа для всех маршрутов.'} В самой 1С не проверено.</small>
+
  ${idx<0?callout('Тема вне текущего плана',`Сейчас выбран маршрут на ${state.grade}. Его можно изменить на главной. Читать и сохранять можно любую тему.`):''}
  ${guidance(l)}
- ${!l.code&&l.note?callout('Обрати внимание',l.note,'warn'):''}
- <h2>Порядок действий</h2><ol class="steps lesson-steps">${l.steps.map((t,i)=>lessonStep(l,t,i)).join('')}</ol>
-  ${l.tips?`<h2>Что проверить на практике</h2>${l.tips.map(([label,body])=>`<details class="tip" open><summary>${icon('lightbulb',18)}<strong>${label}</strong>${icon('chevron-down',16)}</summary><p>${annotated(body)}</p></details>`).join('')}`:''}
- ${relatedCriteria(l)?'<h3>Как это оценивают</h3>'+relatedCriteria(l):''}
+ <ol aria-label="Порядок действий" class="steps lesson-steps">${l.steps.map(lessonStep).join('')}</ol>
  ${callout('Проверь себя',l.test,'ok')}
- <details class="personal" ${state.notes[l.id]?'open':''}><summary>${icon('pen-line',17)} Мой конспект ${icon('chevron-down',16)}</summary><textarea aria-label="Мои заметки" placeholder="Что запомнить, где возникла ошибка…" maxlength="15000">${esc(state.notes[l.id]||'')}</textarea><small>Заметка хранится в этом браузере.</small></details>
+ ${criteria?'<h3>Как это оценивают</h3>'+criteria:''}
+ <small class="status">${icon('info',15)} Инструкция сверена с материалами. Работа в самой 1С не проверена.</small>
  <div class="row finish"><button data-act="done" data-id="${l.id}" aria-pressed="${done(l)}" class="outline">${icon('check',17)} ${done(l)?'Пройдено':'Отметить пройденным'}</button>
  <a class="primary" href="#${idx<0?'home':next?.id||'score'}">${idx<0?'К плану':next?'Следующая тема':'К критериям'} ${icon('arrow-right',17)}</a></div>
  ${related.length?'<h3>Связанные темы</h3>'+linkList(related):''}${source(m-1)}</article>`
@@ -204,19 +199,19 @@ function downloads(){
  ${downloadFile('Приложение 2 · Исходные таблицы и изображения','downloads/resources.rar','RAR')}
  ${downloadFile('Приложение 3 · Руководство по стилю','downloads/style-guide.docx','DOCX')}
  ${downloadFile('Фото, заглушка, логотип и значок','downloads/Images.zip','ZIP')}
- <details><summary>${icon('file-spreadsheet',18)}Таблицы образца по отдельности ${icon('chevron-down',16)}</summary>
- ${files.map((f,i)=>downloadFile(names[i]+' · '+f+'_import.xlsx','downloads/'+f+'_import.xlsx','XLSX')).join('')}</details>
- <details><summary>${icon('book-open',18)}Мини-набор для тренировки ${icon('chevron-down',16)}</summary>
+ <section class="download-group"><h3>Таблицы образца по отдельности</h3>
+ ${files.map((f,i)=>downloadFile(names[i]+' · '+f+'_import.xlsx','downloads/'+f+'_import.xlsx','XLSX')).join('')}</section>
+ <section class="download-group"><h3>Мини-набор для тренировки</h3>
  <p>Это пять маленьких таблиц с вымышленными данными. Сохрани их в отдельную папку, имена совпадают с файлами образца.</p>
- ${files.map((f,i)=>downloadFile((i+1)+'. '+f+'_import.xlsx','examples/'+f+'_import.xlsx','XLSX')).join('')}</details>
- <details><summary>${icon('arrow-up-right',18)}Исходные ссылки и банк ИРПО ${icon('chevron-down',16)}</summary>
+ ${files.map((f,i)=>downloadFile((i+1)+'. '+f+'_import.xlsx','examples/'+f+'_import.xlsx','XLSX')).join('')}</section>
+ <section class="download-group"><h3>Исходные ссылки и банк ИРПО</h3>
  <p>Открытый образец с учебного зеркала EdenwolfErdane. На экзамене файлы и условия могут отличаться. Сверь шифр комплекта в банке ИРПО.</p>
  ${external('Банк оценочных материалов ИРПО','https://bom.firpo.ru/Public/6397','БОМ')}
  ${external('Задания и пример вариативной части',mirror+'Задания.docx','DOCX')}
  ${external('Приложение 1 · Описание и роли',exampleFile(1,'docx'),'DOCX')}
  ${external('Приложение 2 · Таблицы и изображения',exampleFile(2,'rar'),'RAR')}
  ${external('Приложение 3 · Руководство по стилю',exampleFile(3,'docx'),'DOCX')}
- </details></div></section>`
+ </section></div></section>`
 }
 function materials(){
  return `<article><h1>Материалы</h1><p class="lead">Открытый образец «Чудо Обувь» · Программист · 09.02.07-2-2027</p>
@@ -279,7 +274,7 @@ function searchFor(value){
  const norm=s=>s.toLowerCase().replaceAll('ё','е')
  const words=norm(value).trim().split(/\s+/)
  const list=lessons.filter(l=>{
- const haystack=norm([modules[l.mod-1][0],...Object.values(l),...(l.code||[]).map(k=>snippets[k]),...(l.help||[]).map(k=>helpers[k]),state.notes[l.id]].join(' '))
+ const haystack=norm([modules[l.mod-1][0],l.title,l.summary,l.test,l.ui,...l.steps.flatMap(s=>Object.values(s)),...(l.code||[]).map(k=>snippets[k]),...(l.help||[]).map(k=>helpers[k])].join(' '))
  return words.every(w=>haystack.includes(w))
  }).sort((a,b)=>Number(norm(b.title).includes(words[0]))-Number(norm(a.title).includes(words[0])))
  const hits=Object.keys(helpers).filter(k=>words.every(w=>norm(helpers[k].join(' ')).includes(w)))
@@ -314,10 +309,14 @@ function navigate(){
  main.focus({preventScroll:true})
  const criterion=id==='score'&&/^[01]-[0-9]+$/.test(anchor)
  if(criterion){section=Number(anchor[0]);render()}
- const destination=anchor&&document.getElementById(criterion?'criterion-'+anchor:anchor.startsWith('help-')?anchor:'code-'+anchor)
+ const destination=anchor&&document.getElementById(criterion?'criterion-'+anchor:/^(help-|step-)/.test(anchor)?anchor:'code-'+anchor)
  if(criterion&&destination)destination.open=true
  if(destination){
+  // Reserve the right position when an earlier screenshot finishes loading.
   const scrollToCode=()=>{if(destination.isConnected)destination.scrollIntoView({block:'start'})}
+  const earlier=[...main.querySelectorAll('img')].filter(img=>img.compareDocumentPosition(destination)&Node.DOCUMENT_POSITION_FOLLOWING)
+  earlier.forEach(img=>img.loading='eager')
+  if(earlier.length)Promise.allSettled(earlier.map(img=>img.decode?.())).then(scrollToCode)
   scrollToCode()
   document.fonts?.ready.then(scrollToCode)
  }
@@ -384,8 +383,7 @@ document.addEventListener('input',e=>{
  if(el.id==='search'){
   if(el.value.trim())searchFor(el.value);else render()
   window.scrollTo(0,0)
- }else if(el.tagName==='TEXTAREA'){state.notes[route]=el.value;save()}
- else if(el.type==='radio'){
+ }else if(el.type==='radio'){
   state.scores[el.name]=+el.value;save()
   $('.marks').innerHTML=marks()
   document.getElementById('p'+el.name).textContent=fmt(+el.value)+' / '+maxima[section][+el.name.split('-')[1]]

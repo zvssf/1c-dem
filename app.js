@@ -54,6 +54,7 @@ function home(){
  <div class="row heading"><h2>План подготовки</h2>${grade()}</div>
  <div class="aim"><a href="#score">${icon('target',16)} Документация ${p[2]===17?"":"от "}${p[2]} из 17 <i>·</i> Программа от ${p[3]} из 48 ${icon('chevron-right',14)}</a></div>
  <div class="modules">${modules.map((_,i)=>moduleRow(i+1)).join('')}</div>
+ <a class="rel" href="#materials">${icon('files',18)} Архив «Чудо Обувь» и подготовка таблиц ${icon('arrow-right',16)}</a>
  <section class="routeNote"><h3>${p[0]}</h3><p>${p[1]}</p><p>Уровни тем — рекомендуемый порядок. Оценку определяют критерии. Примеры сверены с материалами, запуск в 1С ещё не проверен.</p></section>`
 }
 // Emphasize identifiers in explanations while keeping copied source intact.
@@ -88,12 +89,13 @@ function lesson(l,anchor){
  ${idx<0?callout('Тема вне текущего плана',`Сейчас выбран маршрут на ${state.grade}. Его можно изменить на главной. Читать и сохранять можно любую тему.`):''}
  <h2>Порядок действий</h2><ol class="steps">${l.steps.map(s=>`<li>${annotated(s)}</li>`).join('')}</ol>
  ${l.table?`<div class="table"><table>${l.table.map((row,i)=>`<tr>${row.split('|').map(v=>i?`<td>${v}</td>`:`<th>${v}</th>`).join('')}</tr>`).join('')}</table></div>`:''}
+ ${l.tips?`<h2>Что проверить на практике</h2>${l.tips.map(([label,body])=>`<details class="tip" open><summary>${icon('lightbulb',18)}<strong>${label}</strong>${icon('chevron-down',16)}</summary><p>${annotated(body)}</p></details>`).join('')}`:''}
+ ${['er','goods','photo','brand','loader','audit'].includes(l.id)||l.id.startsWith('import')?'<a class="rel" href="#materials">Архив с таблицами и фото · Подготовка данных '+icon('arrow-right',16)+'</a>':''}
  ${l.scheme?diagram(l.scheme):''}
  ${l.images?`<details class="shots"><summary>${icon('files',17)} Снимки из методички (${l.images.length}) ${icon('chevron-down',16)}</summary><div>${l.images.map((img,i)=>`<button data-act="view" data-url="assets/m${img}.png"><img loading="lazy" src="assets/m${img}.png" alt="Модуль ${m}, иллюстрация ${i+1}">${icon('zoom-in',16)}</button>`).join('')}</div></details>`:''}
  ${l.note?callout('Обрати внимание',l.note,'warn'):''}
  ${l.code?`<h2>${l.id==='tag'?'Выражение':'Код и место вставки'}</h2>${l.code.map(block).join('')}${l.explain?'<h3>Как это работает</h3>'+l.explain.map(t=>'<p>'+annotated(t)+'</p>').join(''):''}`:''}
  ${l.help?`<h2>Что взять из Синтакс-помощника</h2><p>Поставь курсор на имя в модуле и нажми <kbd>Ctrl</kbd> + <kbd>F1</kbd>. Или открой <a class="accent" href="#helper">поиск в справке</a>.</p>${l.help.map(hint).join('')}`:''}
- ${l.id.startsWith('import')?`<a class="rel" href="#materials">Учебные таблицы Excel ${icon('file-spreadsheet')}</a>`:''}
  ${callout('Проверь себя',l.test,'ok')}
  <details class="personal" ${state.notes[l.id]?'open':''}><summary>${icon('pen-line',17)} Мой конспект ${icon('chevron-down',16)}</summary><textarea aria-label="Мои заметки" placeholder="Что запомнить, где возникла ошибка…" maxlength="15000">${esc(state.notes[l.id]||'')}</textarea><small>Заметка хранится в этом браузере.</small></details>
  <div class="row finish"><button data-act="done" data-id="${l.id}" aria-pressed="${done(l)}" class="outline">${icon('check',17)} ${done(l)?'Пройдено':'Отметить пройденным'}</button>
@@ -102,13 +104,38 @@ function lesson(l,anchor){
  return content
 }
 const files=['Users','Sizes','Products','Stock_Items','Orders']
+const mirror='https://edenwolferdane.github.io/demo-exam2027/downloads/'
+const exampleFile=(id,ext)=>mirror+'kim/Прил_'+id+'_ОЗ_КИМ_09.02.07-2-2027.'+ext
+const external=(name,url,kind)=>`<a class="file" href="${url}" target="_blank" rel="noopener noreferrer">${icon('file-text')}<span>${name}</span><small>${kind}</small>${icon('arrow-up-right',17)}</a>`
 function materials(){
- return `<h1>Материалы</h1><p class="lead">${docs.length?'Исходные инструкции преподавателя и отдельные таблицы для тренировки.':'Таблицы для тренировки импорта и проверки остатков.'}</p><h2>Тренировка в Excel</h2>
+ return `<article><h1>Материалы</h1><p class="lead">Открытый образец «Чудо Обувь» · Программист · 09.02.07-2-2027</p>
+ <p>Для полной тренировки скачай приложение 2. Внутри пять книг Excel, 31 фото в Images, логотип, значок приложения и заглушка picture.png. На экзамене файлы и условия могут отличаться.</p>
+ <a class="primary" href="${exampleFile(2,'rar')}" target="_blank" rel="noopener noreferrer">${icon('file-down',18)} Скачать архив · RAR, 1,1 МБ</a>
+ <p>Документы и архив открываются с учебного зеркала EdenwolfErdane. Нужен интернет. В банке ИРПО проверь шифр комплекта и выбери приложения к образцу задания.</p>
+ ${external('Банк оценочных материалов ИРПО','https://bom.firpo.ru/Public/6397','БОМ')}
+ ${external('Задания и пример вариативной части',mirror+'Задания.docx','DOCX')}
+ ${external('Приложение 1 · Описание и роли',exampleFile(1,'docx'),'DOCX')}
+ ${external('Приложение 3 · Руководство по стилю',exampleFile(3,'docx'),'DOCX')}
+ <h2>Как подготовить архив</h2>
+ <ol class="steps"><li>Распакуй RAR целиком в отдельную папку, например D:&#92;DE&#92;. Сохрани оригиналы. Для тренировки сделай копию с той же структурой. Скопируй picture.png в папку Images рабочей копии для моделей без фото. Не смешивай её с маленькими книгами ниже — имена совпадают.</li>
+ <li>Сравни названия из Products_import.xlsx со столбцами A и B склада, E и F заказов. Код на сайте учитывает три расхождения из таблицы ниже. Если используешь другой код, внеси правки вручную в рабочую копию. Сверяй значения, номера строк могут меняться.</li>
+ <li>В 1С задай длину поля Состав 200. В поле ПапкаФото укажи полный путь с завершающим разделителем, например D:&#92;DE&#92;Images&#92;. ДатаОстатков — 01.04.2026, до первого заказа 02.04.2026. Сохрани и закрой книги перед загрузкой.</li></ol>
+ <div class="table"><table><tr><th>Ячейка</th><th>Что проверить в Products_import.xlsx</th></tr>
+ <tr><td>G10</td><td>Состав «Бантика» занимает 187 символов. При длине 150 потеряется конец текста.</td></tr>
+ <tr><td>D18</td><td>Между «кожа» и «с» стоит неразрывный пробел. Замени его обычным или скопируй значение из Stock_Items_import.xlsx, A50.</td></tr>
+ <tr><td>D25</td><td>Убери пробел после «Азимут Бег». Сверь со складом, A72.</td></tr>
+ <tr><td>D27</td><td>У модели «Барбари» есть продолжение «— база для деловых образов». Скопируй короткое название из A81 склада. Сверь с E17 заказов. Вставляй только значение.</td></tr></table></div>
+ <h2>Контроль после импорта</h2>
+ <p>Загружай по порядку в пустую учебную базу. Числа ниже рассчитаны по книгам из архива, без заголовков.</p>
+ ${[['Users','20 пользователей','importPeople'],['Sizes','35 размеров','importPeople'],['Products','31 модель','importItems'],['Stock_Items','92 строки · 1 274 пары','importStock'],['Orders','30 строк · 10 заказов','importOrders']].map(([name,result,id],i)=>`<a href="#${id}" class="rel">${i+1}. ${name} · ${result} ${icon('arrow-right',16)}</a>`).join('')}
+ ${callout('После проведения всех заказов','Продано 36 пар. На складе остаётся 1 238. Заказ № 1 даёт 4 980 ₽, все десять — 341 770 ₽ по ценам из Orders. Если отличаются только суммы, проверь, не заменил ли ты исторические цены текущими.','ok')}
+ ${linkList(['importBase','photo','audit'])}
+ <h2>Мини-набор без интернета</h2>
  <p>Учебные данные придуманы для этого сайта. Скачай все пять книг и используй чистую копию базы. Порядок загрузки указан ниже. Дата ввода остатков — 01.11.2026. Ячейки с именами фото пустые, картинки можно добавить вручную.</p>
  ${files.map((f,i)=>`<a class="file" download href="examples/${f}_import.xlsx">${icon('file-spreadsheet')}<span>${i+1}. ${f}_import.xlsx</span>${icon('file-down',17)}</a>`).join('')}
  ${callout('Контрольный результат','Заказ 1001 от 15.11.2026 содержит две строки на 7 500,50 ₽. Осталось 6 пар «Волна», 3 пары «Берег» и 5 пар «Лучи». При расчёте в декабре 2026 скидку получат только «Лучи». В другой месяц измени дату заказа и дату ввода перед загрузкой.','ok')}${linkList(['importBase'])}
  ${docs.length?'<h2>Файлы преподавателя</h2>'+docs.map((_,i)=>source(i)).join(''):''}
- <h2>Что проверено</h2><p>Маршруты составлены по пяти методичкам и декабрьским критериям. Раскладка меню показана по снимкам преподавателя. Названия методов и наличие примеров в разделе справки сверены с файлами Синтакс-помощника 1С 8.5.1.1522. Примеры кода адаптированы к общей системе имён сайта.</p><p>Клики, права и выполнение кода в 1С не проверены. Перед сдачей сверяй с вариантом и проверяй на учебной базе. Уровни тем рекомендуют последовательность подготовки и не гарантируют балл.</p>`
+ <h2>Что проверено</h2><p>Маршруты составлены по пяти методичкам и декабрьским критериям. Раскладка меню показана по снимкам преподавателя. Названия методов и наличие примеров в разделе справки сверены с файлами Синтакс-помощника 1С 8.5.1.1522. Примеры кода адаптированы к общей системе имён сайта.</p><p>Клики, права и выполнение кода в 1С не проверены. Перед сдачей сверяй с вариантом и проверяй на учебной базе. Уровни тем рекомендуют последовательность подготовки и не гарантируют балл.</p></article>`
 }
 const maxima=[[2,2,5,4,4],[2,2,2,2,1,1,1,2,2,2,2,1,1,1,2,2,2,2,2,1,2,1,2,1,2,1,2,2,2]]
 const targets=[['er','flow','manual','manual','manual'],['importBase','export','stock','discount','brand','brand','validate','brand','list','tag','login','login','checks','checks','searching','sort','filter','filter','checkout','validate','checkout','checkout','checkout','sizes','total','checkout','total','total','export']]

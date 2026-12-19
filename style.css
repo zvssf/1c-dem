@@ -142,6 +142,15 @@ summary::-webkit-details-marker{display:none}
 summary>svg:last-child{margin-left:auto}
 details{border-bottom:1px solid var(--line);font-size:15px}
 details p{padding:0 12px 8px}
+.tip{border:1px solid var(--line);border-radius:12px;margin:10px 0;overflow-wrap:anywhere}
+.tip summary{padding:14px 16px;border-radius:11px}
+.tip summary>svg:first-child{color:var(--purple)}
+.tip summary strong{font-weight:650}
+.tip p{margin:0;padding:0 18px 17px;line-height:1.7}
+article .steps li,article .file span,article .rel{overflow-wrap:anywhere}
+article .file small{color:var(--sub);flex-shrink:0;white-space:nowrap}
+article .block button{white-space:nowrap;flex-shrink:0}
+article .block>div>span{min-width:0;overflow-wrap:anywhere}
 summary strong{font-weight:550;min-width:0}
 summary small{font-size:12px;white-space:nowrap;background:var(--soft);border-radius:6px;padding:3px 7px}
 .shots>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin-bottom:15px}

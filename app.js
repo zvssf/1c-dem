@@ -39,7 +39,7 @@ function bookmark(l){
  return btn('star','bookmark',has?'Убрать из закладок':'Добавить в закладки',`data-id="${l.id}" aria-pressed="${has}"`)
 }
 function item(l,extra='',anchor=''){
- return `<div class="topic"><a href="#${l.id}${anchor}"><span class="tick ${done(l)?'checked':''}">${done(l)?icon('check',14):''}</span><div>${l.title}${extra?`<small>${extra}</small>`:''}</div><span class="level">На ${l.level}</span></a>${bookmark(l)}</div>`
+ return `<div class="topic"><a href="#${l.id}${anchor}"><span class="tick ${done(l)?'checked':''}">${done(l)?icon('check',14):''}</span><div>${l.title}${extra?`<small>${extra}</small>`:''}</div><span class="level">${topicLevel(l)}</span></a>${bookmark(l)}</div>`
 }
 function moduleRow(m){
  const [title,im,sub]=modules[m-1],items=selected().filter(l=>l.mod===m),c=count(items)
@@ -54,8 +54,9 @@ function home(){
  <img src="assets/notebook.svg" alt=""></div>
  <div class="row heading"><h2>План подготовки</h2>${grade()}</div>
  <div class="aim"><a href="#score">${icon('target',16)} Документация ${p[2]===17?"":"от "}${p[2]} из 17 <i>·</i> Программа от ${p[3]} из 48 ${icon('chevron-right',14)}</a></div>
+ <div class="plan-intro"><p><b>${p[0]}.</b> ${p[1]}</p>${routeGuide()}</div>
  <div class="modules">${modules.map((_,i)=>moduleRow(i+1)).join('')}</div>
- <section class="routeNote"><h3>${p[0]}</h3><p>${p[1]}</p><p>Уровни тем — рекомендуемый порядок. Оценку определяют критерии. Примеры сверены с материалами, запуск в 1С ещё не проверен.</p></section>`
+ <section class="routeNote"><p>Уровни тем — рекомендуемый порядок. Оценку определяют критерии. Примеры сверены с материалами, запуск в 1С ещё не проверен.</p></section>`
 }
 // Emphasize identifiers in explanations while keeping copied source intact.
 const annotated=s=>esc(s).replace(/(?<![а-яёА-ЯЁa-zA-Z])(?:ТЧ_[А-ЯЁа-яё]+|[А-ЯЁ][а-яё]+(?:[А-ЯЁ][а-яё]+)+|Ctrl\+(?:Shift\+)?F[0-9]+|F7)(?![а-яёА-ЯЁa-zA-Z])/gu,'<code class="inline">$&</code>')
@@ -79,23 +80,80 @@ function hint(key){
 }
 function callout(title,body,kind='info'){return `<div class="note ${kind}">${icon(kind==='ok'?'circle-check':kind==='warn'?'triangle-alert':'lightbulb',20)}<div><b>${title}</b><p>${body}</p></div></div>`}
 const linkList=keys=>keys.map(k=>`<a class="rel" href="#${k}">${topicBy(k)?.title||pages[k][1]} ${icon('arrow-up-right',16)}</a>`).join('')
-function lesson(l,anchor){
+const topicLevel=l=>l.mod===5?'Общее':l.id==='sizes'?'3–5 + код':l.level===3?'3–5':l.level===4?'4 и 5':'На 5'
+const modulePlan=[
+ ['Схема, справочники, документы, движения и роли','Форма обработки и загрузка фото. Саму команду для фото смотри в модуле 2','Импорт всех пяти книг'],
+ ['Блок-схема, стиль, каталог, метки и подсветка','Расчёт цены со скидкой, затем фото','Проверь каталог на импортированных данных'],
+ ['Вход, проверки, поиск и выбор товара','Сортировка цены и фильтр категорий','Проверь совместную работу поиска, фильтра и сортировки'],
+ ['Список заказов, права, выбор размера и количества','Скрытие фильтров у гостя и подстановка полей','Проверь остатки после изменения заказа'],
+ ['Итог заказа, инструкция по ролям, проверка и сдача','Те же требования','Те же требования']
+]
+function routeGuide(){
+ return `<details class="grade-guide"><summary>${icon('book-open',17)} Что делать на 3, 4 и 5 ${icon('chevron-down',16)}</summary>
+ <p>Порядок взят из пяти методичек преподавателя. На 4 добавь задания к базе, на 5 выполни оба уровня и полный импорт. Номер модуля не обозначает оценку.</p>
+ ${modulePlan.map(([base,extra,full],i)=>`<section><a href="#m${i+1}">${i+1}. ${modules[i][0]}${icon('arrow-up-right',16)}</a>
+ ${i===4?`<p>Для всех маршрутов · ${base}. В пятой методичке нет разбивки по оценкам. Выгрузку делай последней.</p>`:`<p><b>На 3</b> · ${base}.</p><p><b>На 4 и 5</b> · ${extra}.</p><p><b>${i===0?'На 5':'Самопроверка'}</b> · ${full}.</p>`}</section>`).join('')}
+ <p>У открытого образца 2027 своё задание 5 со статистикой. Проверь вариант группы. В декабрьских таблицах отдельного критерия за статистику нет.</p>
+ ${linkList(route==='score'?['materials']:['score','materials'])}</details>`
+}
+function guidance(l){
+ const g=guide[l.id], keys=[...new Set(l.help)]
+ return `<aside class="guide"><b>${icon('book-open',18)} ${keys.length?'Синтакс-помощник':'Где выполнять'}</b>
+ ${g.ui?`<p>${g.ui}</p>`:''}
+ ${keys.length?`<p>В Конфигураторе нажми <kbd>Ctrl+Shift+F1</kbd> → «Индекс». Введи название из подсказки ниже, выбери нужный объект и открой статью. В модуле поставь курсор на имя и нажми <kbd>Ctrl+F1</kbd>.</p>
+ <div class="guide-links">${keys.map(k=>`<a href="#${l.id}/help-${k}">${helpers[k][0].split('.').pop()}<small>${helpers[k][2]?'пример':'описание'}</small></a>`).join('')}</div>`:'<p>Здесь Синтакс-помощник не понадобится. Следуй шагам ниже.</p>'}
+ </aside>`
+}
+function inlineHelp(key){
+ const [title,body,sample]=helpers[key]
+ return `<div class="inline-help" id="help-${key}"><strong>${icon('book-open',16)}${title}</strong><p>Индекс → «${title.split('.').pop()}» → ${sample?'раздел «Пример»':'описание и параметры'}. ${body}</p></div>`
+}
+function illustrations(shots){
+ const show=shots.filter(([,id])=>docs.length||!['3-3','5-14'].includes(id))
+ if(!show.length)return ''
+ return `<div class="examples-grid">${show.map(([,id,label])=>{
+  const url='assets/'+(excerpts.has(id)?'steps/':'')+'m'+id+'.png'
+  return `<figure><button class="figure" data-act="view" data-url="${url}" aria-label="Увеличить · ${esc(label)}"><img loading="lazy" src="${url}" alt="${esc(label)}"><span>${icon('zoom-in',15)}</span></button><figcaption>${label}</figcaption></figure>`
+ }).join('')}</div>`
+}
+function lessonStep(l,text,index){
+ const step=index+1,g=guide[l.id],code=g.code?.[step]?.split(' ')||[]
+ const detailKeys=g.help?.[step]?.split(' ')||[]
+ const firstCode=code.length&&code[0]===l.code[0]
+ const lastCode=code.length&&code.at(-1)===l.code.at(-1)
+ return `<li>${annotated(text)}
+ ${g.link===step||step===1&&l.id.startsWith('import')?'<a class="rel" href="#materials">Скачать материалы и сверить исходные данные '+icon('arrow-right',16)+'</a>':''}
+ ${l.id==='sizes'&&step===5?linkList(['fill']):''}
+ ${l.id==='loader'&&step===4?linkList(['photo']):''}
+ ${l.id==='manual'&&step===1?source(7):''}
+ ${g.table===step?`<div class="table"><table>${l.table.map((row,i)=>`<tr>${row.split('|').map(v=>i?`<td>${v}</td>`:`<th>${v}</th>`).join('')}</tr>`).join('')}</table></div>`:''}
+ ${g.scheme===step?diagram(l.scheme):''}
+ ${illustrations((g.shots||[]).filter(row=>row[0]===step))}
+ ${detailKeys.map(inlineHelp).join('')}
+ ${firstCode&&l.note?callout('Обрати внимание',l.note,'warn'):''}
+ ${code.map(block).join('')}
+ ${lastCode&&l.explain?`<div class="explanation"><b>Как это работает</b>${l.explain.map(t=>'<p>'+annotated(t)+'</p>').join('')}</div>`:''}
+ </li>`
+}
+function relatedCriteria(l){
+ return targets.map((ids,k)=>{
+ const rows=ids.map((id,i)=>id===l.id?`<a class="rel" href="#score/${k}-${i}">${k?'Программа':'Документация'} · № ${i+1} · ${shortCriteria[k][i]} · до ${maxima[k][i]} б. ${icon('arrow-right',15)}</a>`:'').join('')
+ return rows
+ }).join('')
+}
+function lesson(l){
  const list=selected(),idx=list.indexOf(l),next=list[idx+1],m=l.mod
  const content=`<article>
- ${crumb(['m'+m,'Модуль '+m],['','На '+l.level])}
+ ${crumb(['m'+m,'Модуль '+m],['',topicLevel(l)])}
  <div class="row lessonHead"><h1>${l.title}</h1>${bookmark(l)}</div>
  <p class="lead">${l.summary}</p>
- <small class="status">${icon('info',15)} По материалам модуля ${m}. Проверка в самой 1С ещё не проводилась.</small>
+ <small class="status">${icon('info',15)} Модуль ${m} · ${l.mod===5?'Отдельная оценка в методичке не указана.':l.level===5?'Полная загрузка на 5.':l.level===4?'Дополнение к базе на 4 и 5.':'Основа для всех маршрутов.'} В самой 1С не проверено.</small>
  ${idx<0?callout('Тема вне текущего плана',`Сейчас выбран маршрут на ${state.grade}. Его можно изменить на главной. Читать и сохранять можно любую тему.`):''}
- <h2>Порядок действий</h2><ol class="steps">${l.steps.map(s=>`<li>${annotated(s)}</li>`).join('')}</ol>
- ${l.table?`<div class="table"><table>${l.table.map((row,i)=>`<tr>${row.split('|').map(v=>i?`<td>${v}</td>`:`<th>${v}</th>`).join('')}</tr>`).join('')}</table></div>`:''}
- ${l.tips?`<h2>Что проверить на практике</h2>${l.tips.map(([label,body])=>`<details class="tip" open><summary>${icon('lightbulb',18)}<strong>${label}</strong>${icon('chevron-down',16)}</summary><p>${annotated(body)}</p></details>`).join('')}`:''}
- ${['er','goods','photo','brand','loader','audit'].includes(l.id)||l.id.startsWith('import')?'<a class="rel" href="#materials">Архив с таблицами и фото · Подготовка данных '+icon('arrow-right',16)+'</a>':''}
- ${l.scheme?diagram(l.scheme):''}
- ${l.images?`<details class="shots"><summary>${icon('files',17)} Снимки из методички (${l.images.length}) ${icon('chevron-down',16)}</summary><div>${l.images.map((img,i)=>`<button data-act="view" data-url="assets/m${img}.png"><img loading="lazy" src="assets/m${img}.png" alt="Модуль ${m}, иллюстрация ${i+1}">${icon('zoom-in',16)}</button>`).join('')}</div></details>`:''}
- ${l.note?callout('Обрати внимание',l.note,'warn'):''}
- ${l.code?`<h2>${l.id==='tag'?'Выражение':'Код и место вставки'}</h2>${l.code.map(block).join('')}${l.explain?'<h3>Как это работает</h3>'+l.explain.map(t=>'<p>'+annotated(t)+'</p>').join(''):''}`:''}
- ${l.help?`<h2>Что взять из Синтакс-помощника</h2><p>Поставь курсор на имя в модуле и нажми <kbd>Ctrl</kbd> + <kbd>F1</kbd>. Или открой <a class="accent" href="#helper">поиск в справке</a>.</p>${l.help.map(hint).join('')}`:''}
+ ${guidance(l)}
+ ${!l.code&&l.note?callout('Обрати внимание',l.note,'warn'):''}
+ <h2>Порядок действий</h2><ol class="steps lesson-steps">${l.steps.map((t,i)=>lessonStep(l,t,i)).join('')}</ol>
+  ${l.tips?`<h2>Что проверить на практике</h2>${l.tips.map(([label,body])=>`<details class="tip" open><summary>${icon('lightbulb',18)}<strong>${label}</strong>${icon('chevron-down',16)}</summary><p>${annotated(body)}</p></details>`).join('')}`:''}
+ ${relatedCriteria(l)?'<h3>Как это оценивают</h3>'+relatedCriteria(l):''}
  ${callout('Проверь себя',l.test,'ok')}
  <details class="personal" ${state.notes[l.id]?'open':''}><summary>${icon('pen-line',17)} Мой конспект ${icon('chevron-down',16)}</summary><textarea aria-label="Мои заметки" placeholder="Что запомнить, где возникла ошибка…" maxlength="15000">${esc(state.notes[l.id]||'')}</textarea><small>Заметка хранится в этом браузере.</small></details>
  <div class="row finish"><button data-act="done" data-id="${l.id}" aria-pressed="${done(l)}" class="outline">${icon('check',17)} ${done(l)?'Пройдено':'Отметить пройденным'}</button>
@@ -158,23 +216,35 @@ function materials(){
  <h2>Что проверено</h2><p>Маршруты составлены по пяти методичкам и декабрьским критериям. Раскладка меню показана по снимкам преподавателя. Названия методов и наличие примеров в разделе справки сверены с файлами Синтакс-помощника 1С 8.5.1.1522. Примеры кода адаптированы к общей системе имён сайта.</p><p>Клики, права и выполнение кода в 1С не проверены. Перед сдачей сверяй с вариантом и проверяй на учебной базе. Уровни тем рекомендуют последовательность подготовки и не гарантируют балл.</p></article>`
 }
 const maxima=[[2,2,5,4,4],[2,2,2,2,1,1,1,2,2,2,2,1,1,1,2,2,2,2,2,1,2,1,2,1,2,1,2,2,2]]
+const shortCriteria=[
+ ['ER-диаграмма','Алгоритм по ГОСТ','Полнота инструкции','Рисунки на каждом этапе','Действия всех ролей'],
+ ['Импорт','Выгрузка .dt','Структура базы','Скидка','Название','Стиль','Имена в коде','Главная форма','Макет каталога','Подсветка и метки','Авторизация','ФИО','Сообщения','Проверка ввода','Поиск','Сортировка','Фильтр','Совместная работа','Оформление заказа','Комментарии','Список заказов','Дата и ФИО','Добавление и удаление','Размер и количество','Состав заказа','Изменение даты и строк','Пересчёт','Итоговая сумма','Передача результатов']
+]
 const targets=[['er','flow','manual','manual','manual'],['importBase','export','stock','discount','brand','brand','validate','brand','list','tag','login','login','checks','checks','searching','sort','filter','filter','checkout','validate','checkout','checkout','checkout','sizes','total','checkout','total','total','export']]
+const estimated=(k,i)=>k===1&&[20,22,24].includes(i)
+const gradeFor=(k,n)=>[5,4,3].find(v=>n>=plans[v][2+k])
+function gradeTable(){
+ return `<div class="table score-scale"><table><thead><tr><th>Оценка</th><th>Документация<br>из 17</th><th>Программа<br>из 48</th></tr></thead><tbody>
+ ${['14','15–16','17'].map((doc,i)=>`<tr class="${state.grade===i+3?'goal':''}"><td>${i+3}</td><td>${doc}</td><td>${['30–37,99','38–42,99','43–48'][i]}</td></tr>`).join('')}
+ </tbody></table></div><p class="scale-info">Это две декабрьские шкалы преподавателя. Общая формула не указана. Для документации 14 — минимальный порог, 15 и 17 — начала следующих уровней. Дробные баллы сравниваем с порогами без округления.</p>`
+}
 const points=k=>maxima[k].reduce((a,_,i)=>a+(state.scores[k+'-'+i]||0),0)
 const fmt=n=>String(n).replace('.',',')
 function marks(){
  return ['Документация','Программа'].map((name,k)=>{
- const n=points(k),g=[5,4,3].find(v=>n>=plans[v][2+k])
+ const n=points(k),g=gradeFor(k,n)
  return `<button data-act="tab" data-n="${k}" aria-pressed="${k===section}">${name}<b>${fmt(n)} / ${k?48:17}</b><small>${g?'Оценка '+g:'Ниже порога'}</small></button>`
  }).join('')
 }
 function scores(){
  return `<h1>Критерии оценки</h1><p class="lead">Выбери часть работы и раскрой критерий. Отметь описание, которое соответствует результату. Прогресс чтения на баллы не влияет.</p>
+ ${gradeTable()}${routeGuide()}
  <div class="marks">${marks()}</div>
- <p>Пороги на 3, 4 и 5 — ${section?'30, 38 и 43 из 48':'14, 15 и 17 из 17'}. В строках без явно указанных баллов промежуточный уровень принят за 1 из 2.</p>
+ <p>${section?'В пунктах 21, 23 и 25 максимум — 2 балла. Баллы за отдельные уровни не подписаны, поэтому для самопроверки используем 0, 1 и 2.':'За схемы можно набрать 4 балла, за инструкцию — 13. Проверь три её критерия отдельно.'}</p>
  ${rubric[section].map(([title,opts],i)=>{
  const key=section+'-'+i,limit=maxima[section][i],ref=targets[section][i]
  if(opts.length===4)opts=[opts[0],opts[1]+' '+opts[2],opts[3]]
- return `<details class="criterion"><summary><span>${i+1}. ${esc(title)}</span><b id="p${key}">${fmt(state.scores[key]||0)} / ${limit}</b>${icon('chevron-down',16)}</summary>
+ return `<details class="criterion" id="criterion-${key}"><summary><span>${i+1}. ${esc(title)}${estimated(section,i)?' <small>Ориентировочно</small>':''}</span><b id="p${key}">${fmt(state.scores[key]||0)} / ${limit}</b>${icon('chevron-down',16)}</summary>
  ${opts.map((t,j)=>{const val=j*limit/(opts.length-1)
  return `<label><input type="radio" name="${key}" value="${val}" ${state.scores[key]===val?'checked':''}><b>${fmt(val)}</b><span>${esc(t.replace(/^[\d,]+\s*[–-]?\s*/,''))}</span></label>`}).join('')}${linkList([ref])}</details>`
  }).join('')}${source(5+section)}`
@@ -216,7 +286,10 @@ function navigate(){
  $('#search').value=''
  render()
  main.focus({preventScroll:true})
- const destination=anchor&&document.getElementById('code-'+anchor)
+ const criterion=id==='score'&&/^[01]-[0-9]+$/.test(anchor)
+ if(criterion){section=Number(anchor[0]);render()}
+ const destination=anchor&&document.getElementById(criterion?'criterion-'+anchor:anchor.startsWith('help-')?anchor:'code-'+anchor)
+ if(criterion&&destination)destination.open=true
  if(destination){
   const scrollToCode=()=>{if(destination.isConnected)destination.scrollIntoView({block:'start'})}
   scrollToCode()
@@ -274,7 +347,7 @@ document.addEventListener('click',e=>{
  else if(act==='clear')navigate()
  else if(act==='tab'){section=n;render()}
  else if(act==='view'){
-  viewer.innerHTML=`<div>${btn('zoom','zoom-in','Изменить масштаб')}${btn('close','x','Закрыть')}</div><section><img src="${url}" alt="Иллюстрация из методички"></section>`
+  viewer.innerHTML=`<div>${btn('zoom','zoom-in','Изменить масштаб')}${btn('close','x','Закрыть')}</div><section><img src="${url}" alt="${esc(b.querySelector('img')?.alt||'Иллюстрация из методички')}"></section>`
   viewer.showModal()
  }else if(act==='zoom')viewer.querySelector('img').classList.toggle('big')
  else if(act==='close')viewer.close()

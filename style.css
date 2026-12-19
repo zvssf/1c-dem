@@ -157,13 +157,55 @@ article .block button{white-space:nowrap;flex-shrink:0}
 article .block>div>span{min-width:0;overflow-wrap:anywhere}
 summary strong{font-weight:550;min-width:0}
 summary small{font-size:12px;white-space:nowrap;background:var(--soft);border-radius:6px;padding:3px 7px}
-.shots>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin-bottom:15px}
-.shots button,.figure{position:relative;cursor:zoom-in}
-.shots img,.figure img{width:100%;max-height:140px;object-fit:contain;background:white;border-radius:8px;border:1px solid var(--line)}
-.shots button svg,.figure span{position:absolute;right:8px;bottom:8px;background:#28213cec;color:white;padding:6px;border-radius:8px;box-sizing:content-box}
+.figure{position:relative;cursor:zoom-in}
+.figure img{width:100%;object-fit:contain;background:white;border-radius:8px;border:1px solid var(--line)}
+.figure span{position:absolute;right:8px;bottom:8px;background:#28213cec;color:white;padding:6px;border-radius:8px;box-sizing:content-box}
 .figure{display:block;width:100%}
 .figure span{display:flex;align-items:center;gap:7px;font-size:13px;padding:6px 12px}
 .figure img{max-height:420px;display:block}
+.examples-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:17px 0 24px}
+.examples-grid figure{margin:0}
+.examples-grid figure:only-child,.examples-grid figure:last-child:nth-child(odd){grid-column:1/-1}
+.examples-grid img{max-height:300px;padding:4px;transition:border-color .15s}
+.examples-grid .figure:hover img{border-color:var(--purple)}
+.examples-grid figcaption{font-size:13px;line-height:1.55;color:var(--sub);margin-top:7px}
+.lesson-steps>li{margin-bottom:26px}
+.lesson-steps .diagram h2{font-size:18px;margin-top:16px}
+.guide{margin:21px 0;padding:16px 19px;border-radius:14px;background:var(--side);border:1px solid var(--line);font-size:14px}
+.guide b,.inline-help strong{display:flex;align-items:center;color:var(--purple);gap:8px;font-weight:650}
+.guide p,.inline-help p,.explanation p{margin:6px 0 0}
+.guide kbd{background:var(--bg);border-color:var(--line)}
+.guide-links{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.guide-links a{color:var(--purple);background:var(--bg);border:1px solid var(--line);border-radius:8px;font-weight:550;gap:7px;padding:5px 9px;font-size:13px;min-width:0;line-height:1.45}
+.guide-links a:hover{border-color:currentColor}
+.guide-links small{font-size:11px;color:var(--sub);font-weight:450}
+.inline-help{border-left:3px solid var(--purple);padding:5px 14px;font-size:14px;background:var(--side);margin:14px 0 0;scroll-margin-top:30px}
+.inline-help+.inline-help{margin-top:0;padding-top:10px}
+.inline-help strong{font-size:13px;overflow-wrap:anywhere}
+.inline-help:target,.inline-help:focus{background:var(--lav)}
+.explanation{font-size:15px;margin-bottom:24px}
+.plan-intro{margin:-7px 0 20px}
+.plan-intro p,.grade-guide p,.scale-info{font-size:14px;margin:5px 0;line-height:1.6}
+.plan-intro>p,.scale-info{color:var(--sub)}
+.grade-guide summary{color:var(--purple);font-size:14px;padding:10px 0;gap:7px}
+.grade-guide section{padding:10px 0;border-top:1px solid var(--line)}
+.grade-guide section a{font-weight:650;font-size:15px}
+.grade-guide{margin:6px 0 16px}
+.score-scale{margin-bottom:12px}
+.score-scale td:first-child{width:24%}
+.score-scale .goal{background:var(--lav);color:var(--purple);font-weight:600}
+.criterion small{white-space:normal}
+@media(max-width:650px){
+ .examples-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .guide{padding:13px}
+ .guide-links a{font-size:12px}
+ .lesson-steps .block,.lesson-steps .table,.lesson-steps .examples-grid,.lesson-steps .inline-help{margin-left:-34px}
+ .lesson-steps .table{width:calc(100% + 34px)}
+ .inline-help{padding-inline:10px}
+ .inline-help strong{font-size:12px}
+ .score-scale th,.score-scale td{padding:9px 5px;font-size:12px}
+ .grade-guide summary{font-size:13px}
+}
 .diagram .row .file{border:none}
 .diagram .row{flex-wrap:wrap}
 .diagram .row .accent{white-space:nowrap}

@@ -144,6 +144,8 @@ function lessonStep(s,index){
  ${s.example?downloadFile('Мини-набор · '+s.example+'_import.xlsx','examples/'+s.example+'_import.xlsx','XLSX'):''}
  ${s.table?stepTable(s.table,s.title):''}
  ${s.scheme?diagram(s.scheme):''}
+ ${s.excerpt?`<pre class="code-excerpt" tabindex="0" aria-label="Фрагмент полной процедуры"><code>${syntax(s.excerpt)}</code></pre>`:''}
+ ${s.jump?`<a class="ref-link" href="#${s.jump[0]}">${esc(s.jump[1])} ${icon('arrow-right',14)}</a>`:''}
  ${s.shots?illustrations(s.shots):''}
  ${s.after?`<p>${annotated(s.after)}</p>`:''}
  ${s.reference?'<a class="ref-link" href="https://1c-dn.com/library/tutorials/practical_developer_guide_catalog_code_and_description/" target="_blank" rel="noopener noreferrer">Руководство 1С · рисунки 3.20–3.22 (англ.) '+icon('arrow-up-right',14)+'</a>':''}

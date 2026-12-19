@@ -253,6 +253,7 @@ p .accent{display:inline;text-decoration:underline;text-underline-offset:3px}
 .block button:hover{background:#585875}
 pre{padding:18px 20px;margin:0;overflow:auto;font:14px/1.7 Consolas,monospace;letter-spacing:0;tab-size:4}
 pre code{font:inherit}
+.code-excerpt{margin:14px 0;padding:14px 16px;border-radius:10px;color:#e5e6f4;background:#1f2032;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
 .kw{color:#cfadff}.str{color:#abe4cd}.anno{color:#82d4ff}.val{color:#ffcb91}.comment{color:#a7afc9}
 .finish{margin:28px 0 38px;flex-wrap:wrap}
 .file,.rel{color:var(--purple);padding:14px 5px;min-height:50px;border-bottom:1px solid var(--line);font-size:14px;font-weight:550}

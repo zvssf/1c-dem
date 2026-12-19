@@ -170,6 +170,8 @@ summary small{font-size:12px;white-space:nowrap;background:var(--soft);border-ra
 .examples-grid .figure:hover img{border-color:var(--purple)}
 .examples-grid figcaption{font-size:13px;line-height:1.55;color:var(--sub);margin-top:7px}
 .lesson-steps>li{margin-bottom:26px}
+.module-legend{display:flex;align-items:flex-start;gap:7px;font-size:13px;color:var(--sub);margin:0 0 16px}.module-legend svg{margin-top:3px;flex-shrink:0}
+.lesson-steps .step-hint{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:var(--lav);font-size:14px;line-height:1.55}
 .lesson-steps .diagram h2{font-size:18px;margin-top:16px}
 .guide{margin:21px 0;padding:16px 19px;border-radius:14px;background:var(--side);border:1px solid var(--line);font-size:14px}
 .guide b,.inline-help strong{display:flex;align-items:center;color:var(--purple);gap:8px;font-weight:650}

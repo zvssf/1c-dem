@@ -42,7 +42,7 @@ function item(l,extra='',anchor=''){
  return `<div class="topic"><a href="#${l.id}${anchor}"><span class="tick ${done(l)?'checked':''}">${done(l)?icon('check',14):''}</span><div>${l.title}${extra?`<small>${extra}</small>`:''}</div><span class="level">${topicLevel(l)}</span></a>${bookmark(l)}</div>`
 }
 function moduleRow(m){
- const [title,im,sub]=modules[m-1],items=selected().filter(l=>l.mod===m),c=count(items)
+ const [title,im]=modules[m-1],sub=moduleSummary(m),items=selected().filter(l=>l.mod===m),c=count(items)
  return `<section class="mod"><button class="modHead" data-act="expand" data-n="${m}" aria-expanded="${expanded===m}"><span class="tile t${m}">${icon(im,25)}</span><span class="mtext"><b>${m}. ${title}</b><small>${sub}</small></span><span class="num">${c?c+' / '+items.length:topics(items.length)}</span>${icon('chevron-down')}</button>${expanded===m?`<div class="inside">${items.map(l=>item(l)).join('')}</div>`:''}</section>`
 }
 function home(){
@@ -56,7 +56,7 @@ function home(){
  <div class="aim"><a href="#score">${icon('target',16)} Документация ${p[2]===17?"":"от "}${p[2]} из 17 <i>·</i> Программа от ${p[3]} из 48 ${icon('chevron-right',14)}</a></div>
  <div class="plan-intro"><p><b>${p[0]}.</b> ${p[1]}</p>${routeGuide()}</div>
  <div class="modules">${modules.map((_,i)=>moduleRow(i+1)).join('')}</div>
- <section class="routeNote"><p>Уровни тем — рекомендуемый порядок. Оценку определяют критерии. Примеры сверены с материалами, запуск в 1С ещё не проверен.</p></section>`
+ <section class="routeNote"><p>Темы идут в порядке выполнения внутри модулей. Подпись «На 3» означает, что тема нужна и на 4, и на 5. Оценку определяют критерии. Примеры сверены с материалами, запуск в 1С ещё не проверен.</p></section>`
 }
 // Emphasize identifiers in explanations while keeping copied source intact.
 const annotated=s=>esc(s).replace(/(?<![а-яёА-ЯЁa-zA-Z])(?:ТЧ_[А-ЯЁа-яё]+|[А-ЯЁ][а-яё]+(?:[А-ЯЁ][а-яё]+)+|Ctrl\+(?:Shift\+)?F[0-9]+|F7)(?![а-яёА-ЯЁa-zA-Z])/gu,'<code class="inline">$&</code>')
@@ -79,20 +79,37 @@ function hint(key){
  return `<details class="hint"><summary>${icon('book-open',17)}<strong>${title}</strong><small>${sample?'Есть пример':'Описание'}</small>${icon('chevron-down',16)}</summary><p>${body}</p></details>`
 }
 function callout(title,body,kind='info'){return `<div class="note ${kind}">${icon(kind==='ok'?'circle-check':kind==='warn'?'triangle-alert':'lightbulb',20)}<div><b>${title}</b><p>${body}</p></div></div>`}
-const linkList=keys=>keys.map(k=>`<a class="rel" href="#${k}">${topicBy(k)?.title||pages[k][1]} ${icon('arrow-up-right',16)}</a>`).join('')
+const linkList=keys=>keys.map(k=>{
+ const lesson=topicBy(k)
+ const suffix=lesson&&lesson.level>state.grade?' · '+topicLevel(lesson)+' (вне плана)':''
+ return `<a class="rel" href="#${k}">${lesson?.title||pages[k][1]}${suffix} ${icon('arrow-up-right',16)}</a>`
+}).join('')
 const topicLevel=l=>l.mod===5?'Для всех':'На '+l.level
+function moduleLegend(m){
+ if(m===5)return 'Модуль 5 общий для всех оценок.'
+ if(state.grade===3)return 'Для тройки пройди все темы ниже.'
+ const lower=state.grade===4?'«На 3»':'«На 3» и «На 4»'
+ return 'Для '+(state.grade===4?'четвёрки':'пятёрки')+' пройди весь список, включая темы '+lower+'.'
+}
+function moduleSummary(m){
+ const [base,extra,full]=modulePlan[m-1]
+ const parts=[base]
+ if(m!==5&&state.grade>=4)parts.push(extra)
+ if(m===1&&state.grade===5)parts.push(full)
+ return parts.join('. ')
+}
 const modulePlan=[
- ['Схема, справочники, документы, движения и роли','Форма обработки и загрузка фото. Саму команду для фото смотри в модуле 2','Импорт всех пяти книг'],
- ['Блок-схема, стиль, каталог, метки и подсветка','Расчёт цены со скидкой, затем фото','Проверь каталог на импортированных данных'],
- ['Вход, проверки, поиск и выбор товара','Сортировка цены и фильтр категорий','Проверь совместную работу поиска, фильтра и сортировки'],
- ['Список заказов, права, выбор размера и количества','Скрытие фильтров у гостя и подстановка полей','Проверь остатки после изменения заказа'],
- ['Итог заказа, инструкция по ролям, проверка и сдача','Те же требования','Те же требования']
+ ['Схема, справочники, документы, движения и роли','Форма загрузки данных','Импорт всех пяти книг'],
+ ['Блок-схема, стиль, каталог, метки и подсветка','Расчёт скидки и загрузка фото','Проверь каталог на импортированных данных'],
+ ['Вход, проверки, поиск и выбор товара','Сортировка цены и фильтр категорий','Проверь поиск, фильтр и сортировку на импортированных товарах'],
+ ['Права, список заказов, выбор размера и количества','Скрытие фильтров у гостя и подстановка полей','Проверь остатки после изменения загруженного заказа'],
+ ['Итог заказа, инструкция по ролям, проверка и сдача']
 ]
 function routeGuide(){
  return `<details class="grade-guide"><summary>${icon('book-open',17)} Что делать на 3, 4 и 5 ${icon('chevron-down',16)}</summary>
- <p>Подпись у темы показывает, с какой оценки она нужна. На 4 выполни всё на 3 и добавь темы «На 4». На 5 пройди все темы. Порядок взят из пяти методичек преподавателя.</p>
+ <p>Подпись у темы показывает, с какой оценки она нужна. На 4 выполни всё на 3 и добавь темы «На 4». На 5 пройди все темы. В первой методичке для четвёрки указаны форма загрузки и загрузка фото. Саму команду для фото преподаватель объясняет в модуле 2 после скидки.</p>
  ${modulePlan.map(([base,extra,full],i)=>`<section><a href="#m${i+1}">${i+1}. ${modules[i][0]}${icon('arrow-up-right',16)}</a>
- ${i===4?`<p>Для всех маршрутов · ${base}. В пятой методичке нет разбивки по оценкам. Выгрузку делай последней.</p>`:`<p><b>На 3</b> · ${base}.</p><p><b>На 4</b> · ${extra}.</p><p><b>${i===0?'На 5':'Самопроверка'}</b> · ${full}.</p>`}</section>`).join('')}
+ ${i===4?`<p>Для всех маршрутов · ${base}. В пятой методичке нет разбивки по оценкам. Выгрузку делай последней.</p>`:`<p><b>На 3</b> · ${base}.</p><p><b>На 4</b> · ${extra}.</p><p><b>${i===0?'На 5':'На данных из Excel'}</b> · ${full}.</p>`}</section>`).join('')}
  <p>У открытого образца 2027 своё задание 5 со статистикой. Проверь вариант группы. В декабрьских таблицах отдельного критерия за статистику нет.</p>
  ${linkList(route==='score'?['materials']:['score','materials'])}</details>`
 }
@@ -116,14 +133,22 @@ function illustrations(shots){
   return `<figure><button class="figure" data-act="view" data-url="${url}" aria-label="Увеличить · ${esc(label)}"><img loading="lazy" src="${url}" alt="${esc(label)}"><span>${icon('zoom-in',15)}</span></button><figcaption>${label}</figcaption></figure>`
  }).join('')}</div>`
 }
+// These checks depend on the selected plan, even when the lesson is shared.
+const stepHints={
+ stock:{6:['На 3 введи данные вручную. Полная загрузка из Excel в этот план не входит.','На 4 проверь движения на ручном примере. Форму загрузки подготовишь дальше.','На 5 проверь пример в отдельной копии. Для импорта открой пустую базу с той же конфигурацией.']},
+ searching:{4:['На 3 проверь поиск отдельно. Сортировка и фильтр в этот план не входят.','После настройки фильтра вернись к поиску и проверь все три функции вместе.','После настройки фильтра проверь поиск и сортировку на импортированных товарах.']},
+ sizes:{1:['На 3 заполни категорию, производство и цену вручную по карточке товара. Для выбора размера автозаполнение не требуется.','Пока заполни категорию, производство и цену вручную. Дальше настроишь их подстановку.','Для пробы возьми товар с положительным остатком из загруженных данных. До настройки автозаполнения перенеси поля из карточки вручную.']},
+ manual:{2:['На 3 покажи поиск и оформление заказа с ручным вводом. Снимай только те действия, которые работают в твоей базе.','Покажи также сортировку по цене, фильтр категории и автозаполнение строки.','Покажи сортировку, фильтр и автозаполнение на данных из загруженных книг.']}
+}
 function lessonStep(l,text,index){
  const step=index+1,g=guide[l.id],code=g.code?.[step]?.split(' ')||[]
  const detailKeys=g.help?.[step]?.split(' ')||[]
  const firstCode=code.length&&code[0]===l.code[0]
  const lastCode=code.length&&code.at(-1)===l.code.at(-1)
- return `<li>${annotated(text)}
+ const hint=stepHints[l.id]?.[step]?.[state.grade-3]
+ return `<li>${annotated(text)}${hint?`<p class="step-hint">${annotated(hint)}</p>`: ''}
  ${g.link===step||step===1&&l.id.startsWith('import')?'<a class="rel" href="#materials">Скачать материалы и сверить исходные данные '+icon('arrow-right',16)+'</a>':''}
- ${l.id==='sizes'&&step===5?linkList(['fill']):''}
+ ${l.id==='sizes'&&step===5&&state.grade>=4?linkList(['fill']):''}
  ${l.id==='loader'&&step===4?linkList(['photo']):''}
  ${l.id==='manual'&&step===1?source(7):''}
  ${g.table===step?`<div class="table"><table>${l.table.map((row,i)=>`<tr>${row.split('|').map(v=>i?`<td>${v}</td>`:`<th>${v}</th>`).join('')}</tr>`).join('')}</table></div>`:''}
@@ -143,11 +168,12 @@ function relatedCriteria(l){
 }
 function lesson(l){
  const list=selected(),idx=list.indexOf(l),next=list[idx+1],m=l.mod
+ const related=(l.links||[]).filter(k=>!topicBy(k)||topicBy(k).level<=state.grade)
  const content=`<article>
  ${crumb(['m'+m,'Модуль '+m],['',topicLevel(l)])}
  <div class="row lessonHead"><h1>${l.title}</h1>${bookmark(l)}</div>
  <p class="lead">${l.summary}</p>
- <small class="status">${icon('info',15)} Модуль ${m} · ${l.mod===5?'Отдельная оценка в методичке не указана.':l.level===5?'Полная загрузка на 5.':l.level===4?'Эта тема добавляется на 4 и остаётся в плане на 5.':'Основа для всех маршрутов.'} В самой 1С не проверено.</small>
+ <small class="status">${icon('info',15)} Модуль ${m} · ${l.mod===5?'Отдельная оценка в методичке не указана.':l.level===5?'Часть полного импорта на 5.':l.level===4?'Эта тема добавляется на 4 и остаётся в плане на 5.':'Основа для всех маршрутов.'} В самой 1С не проверено.</small>
  ${idx<0?callout('Тема вне текущего плана',`Сейчас выбран маршрут на ${state.grade}. Его можно изменить на главной. Читать и сохранять можно любую тему.`):''}
  ${guidance(l)}
  ${!l.code&&l.note?callout('Обрати внимание',l.note,'warn'):''}
@@ -158,7 +184,7 @@ function lesson(l){
  <details class="personal" ${state.notes[l.id]?'open':''}><summary>${icon('pen-line',17)} Мой конспект ${icon('chevron-down',16)}</summary><textarea aria-label="Мои заметки" placeholder="Что запомнить, где возникла ошибка…" maxlength="15000">${esc(state.notes[l.id]||'')}</textarea><small>Заметка хранится в этом браузере.</small></details>
  <div class="row finish"><button data-act="done" data-id="${l.id}" aria-pressed="${done(l)}" class="outline">${icon('check',17)} ${done(l)?'Пройдено':'Отметить пройденным'}</button>
  <a class="primary" href="#${idx<0?'home':next?.id||'score'}">${idx<0?'К плану':next?'Следующая тема':'К критериям'} ${icon('arrow-right',17)}</a></div>
- <h3>Связанные темы</h3>${linkList(l.links||['home'])}${source(m-1)}</article>`
+ ${related.length?'<h3>Связанные темы</h3>'+linkList(related):''}${source(m-1)}</article>`
  return content
 }
 const files=['Users','Sizes','Products','Stock_Items','Orders']
@@ -265,7 +291,7 @@ function render(){
  document.title=route==='home'?siteName:title+' · '+siteName
  side()
  if(l)main.innerHTML=lesson(l)
- else if(isMod)main.innerHTML=crumb(['','Модуль '+m])+`<div class="row heading"><h1>${title}</h1>${grade()}</div><p>${modules[m-1][2]}</p>${selected().filter(t=>t.mod===m).map(t=>item(t)).join('')}${source(m-1)}`
+ else if(isMod)main.innerHTML=crumb(['','Модуль '+m])+`<div class="row heading"><h1>${title}</h1>${grade()}</div><p>${moduleSummary(m)}.</p><p class="module-legend">${icon('info',15)}${moduleLegend(m)}</p>${selected().filter(t=>t.mod===m).map(t=>item(t)).join('')}${source(m-1)}`
  else if(route==='score')main.innerHTML=scores()
  else if(route==='materials')main.innerHTML=materials()
  else if(route==='schemes')main.innerHTML='<h1>Схемы</h1><p>Нажми на схему, чтобы рассмотреть детали.</p>'+diagram(8)+diagram(9)

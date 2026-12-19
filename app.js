@@ -135,9 +135,17 @@ function stepTable(rows,title){
  const long=rows.slice(1).some(r=>r.split('|').some(v=>/\S{15}/u.test(v)))
  return `<div class="table${long?' long-fields':''}"><table aria-label="${esc(title)}" data-labels="${esc(rows[0].replace('|',' → '))}"><thead><tr>${cells(rows[0],'th')}</tr></thead><tbody>${rows.slice(1).map(row=>`<tr${row.split('|')[0]===row.split('|')[1]?' class="same-value"':''}>${cells(row,'td')}</tr>`).join('')}</tbody></table></div>`
 }
+function laterSteps(rows){
+ return rows.map(([id,n,text])=>{
+  const target=topicBy(id),step=target.steps[n-1]
+  const grade=target.level>state.grade?'Дополнительно на '+target.level:topicLevel(target)
+  const label=id===route?'Шаг '+n:'Модуль '+target.mod+' · '+grade
+  const destination=target.title+' → '+step.title
+  return `<p class="later"><a href="#${id}/step-${n}" title="${esc(destination)}" aria-label="${esc(label+' · '+destination)}">${label} ${icon('arrow-up-right',14)}</a> ${annotated(text)}</p>`
+ }).join('')
+}
 function lessonStep(s,index){
  const hint=s.hint?.[state.grade-3]
- const links=s.action&&topicBy(s.action).level<=state.grade?[s.action]:[]
  return `<li id="step-${index+1}"><h2>${esc(s.title)}</h2><p>${annotated(s.text)}</p>
  ${s.materials?'<a class="rel" href="#materials">Скачать материалы '+icon('arrow-right',16)+'</a>':''}
  ${s.document?source(s.document):''}
@@ -151,11 +159,12 @@ function lessonStep(s,index){
  ${s.reference?'<a class="ref-link" href="https://1c-dn.com/library/tutorials/practical_developer_guide_catalog_code_and_description/" target="_blank" rel="noopener noreferrer">Руководство 1С · рисунки 3.20–3.22 (англ.) '+icon('arrow-up-right',14)+'</a>':''}
  ${hint?`<p class="step-hint">${annotated(hint)}</p>`:''}
  ${s.note?`<p class="step-note">${annotated(s.note)}</p>`:''}
+ ${s.later&&!s.code?laterSteps(s.later):''}
  ${s.help?s.help.split(' ').map(inlineHelp).join(''):''}
  ${s.code?block(s.code):''}
  ${s.explain?`<div class="explanation">${s.explain.map(t=>'<p>'+annotated(t)+'</p>').join('')}</div>`:''}
+ ${s.later&&s.code?laterSteps(s.later):''}
  ${(s.tips||[]).map(([label,body])=>`<div class="tip"><h3>${esc(label)}</h3><p>${annotated(body)}</p></div>`).join('')}
- ${linkList(links)}
  </li>`
 }
 function relatedCriteria(l){
@@ -276,7 +285,7 @@ function searchFor(value){
  const norm=s=>s.toLowerCase().replaceAll('ё','е')
  const words=norm(value).trim().split(/\s+/)
  const list=lessons.filter(l=>{
- const haystack=norm([modules[l.mod-1][0],l.title,l.summary,l.test,l.ui,...l.steps.flatMap(s=>Object.values(s)),...(l.code||[]).map(k=>snippets[k]),...(l.help||[]).map(k=>helpers[k])].join(' '))
+ const haystack=norm([modules[l.mod-1][0],l.title,l.summary,l.test,l.ui,...l.steps.flatMap(({later,...s})=>[...Object.values(s),...(later||[]).map(row=>row[2])]),...(l.code||[]).map(k=>snippets[k]),...(l.help||[]).map(k=>helpers[k])].join(' '))
  return words.every(w=>haystack.includes(w))
  }).sort((a,b)=>Number(norm(b.title).includes(words[0]))-Number(norm(a.title).includes(words[0])))
  const hits=Object.keys(helpers).filter(k=>words.every(w=>norm(helpers[k].join(' ')).includes(w)))
@@ -342,7 +351,13 @@ async function copy(key,button){
 $('#veil').onclick=()=>menu(false)
 document.addEventListener('click',e=>{
  const a=e.target.closest('a')
- if(a){menu(false);if(a.hash&&a.hash===location.hash){e.preventDefault();navigate()}return}
+ if(a){
+  // Let Back return to the exact step where the student left the lesson.
+  if(a.closest('.later')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+   const from=a.closest('li').id
+   if(location.hash!=='#'+route+'/'+from)history.replaceState(history.state,'',location.href.split('#')[0]+'#'+route+'/'+from)
+  }
+  menu(false);if(a.hash&&a.hash===location.hash){e.preventDefault();navigate()}return}
  const b=e.target.closest('button[data-act]')
  if(!b)return
  const {act,id,url}=b.dataset,n=+b.dataset.n

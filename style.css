@@ -197,6 +197,11 @@ summary small{font-size:12px;white-space:nowrap;background:var(--soft);border-ra
 .lesson-steps .inline-help,.lesson-steps .step-note,.lesson-steps .step-hint,.lesson-steps .tip,.lesson-steps .explanation{font-size:14px;line-height:1.65}
 .lesson-steps .step-note,.lesson-steps .step-hint,.lesson-steps .inline-help{color:var(--sub);margin-top:12px}
 .lesson-steps .inline-help{scroll-margin-top:24px}
+.lesson-steps .later{margin:12px 0 0;font-size:14px;line-height:1.65;color:color-mix(in srgb,var(--ink) 70%,var(--sub))}
+.later a{display:inline-flex;align-items:center;gap:3px;margin-right:3px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--purple)}
+.later a:hover{text-decoration:underline;text-underline-offset:3px}
+.later+.later{margin-top:7px}
+.lesson-steps .later .inline{background:transparent;padding:0;color:inherit}
 .inline-help strong{color:var(--purple);font-weight:550}
 .lesson-steps .tip{margin-top:16px;background:var(--side);padding:14px 18px;border-radius:12px}
 .lesson-steps .tip+.tip{margin-top:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px}

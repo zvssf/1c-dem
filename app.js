@@ -4,7 +4,7 @@ const main=$('main'), rail=$('#rail'), viewer=$('#viewer')
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=(name,size=19)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">${glyphs[name]||glyphs['book-open']}</svg>`
 const btn=(action,name,label,attr='')=>`<button class="square" data-act="${action}" title="${esc(label)}" aria-label="${esc(label)}" ${attr}>${icon(name)}</button>`
-const pages={home:['house','План подготовки'],saved:['bookmark','Закладки'],score:['chart-no-axes-column','Критерии оценки'],code:['code-xml','Примеры кода'],helper:['book-open','Синтакс-помощник'],schemes:['workflow','Схемы'],materials:['folder-open','Материалы']}
+const pages={brief:['book-open','Разбор задания'],home:['house','План подготовки'],saved:['bookmark','Закладки'],score:['chart-no-axes-column','Критерии оценки'],code:['code-xml','Примеры кода'],helper:['book-open','Синтакс-помощник'],schemes:['workflow','Схемы'],materials:['folder-open','Материалы']}
 const persist=(key,val)=>{try{localStorage.setItem('dem.'+key,val)}catch{notify('Настройки доступны только в этой вкладке')}}
 let state={grade:5,done:[],saved:[],scores:{}}
 try{Object.assign(state,JSON.parse(localStorage.getItem('dem.state')))}catch{}
@@ -44,7 +44,7 @@ function side(){
  const nav=keys=>keys.map(k=>`<a href="#${k}" ${route===k?'aria-current="page"':''}>${icon(pages[k][0])}${pages[k][1]}${k==='saved'&&state.saved.length?`<small>${state.saved.length}</small>`:''}</a>`).join('')
  const group=selected(),n=count(group),pct=Math.round(n*100/group.length)
  rail.innerHTML=`<div class="brandrow">${brand}${btn('menu','x','Закрыть меню','data-mobile')}</div>
- <nav>${[1,0].map(k=>`<a href="#${planUrl(k)}" ${route==='home'&&section===k?'aria-current="page"':''}>${icon(k?'house':'file-text')}${parts[k]}</a>`).join('')}${nav(['saved','score'])}<h3>Справочник</h3>${nav(['code','helper','schemes','materials'])}
+ <nav>${[1,0].map(k=>`<a href="#${planUrl(k)}" ${route==='home'&&section===k?'aria-current="page"':''}>${icon(k?'house':'file-text')}${parts[k]}</a>`).join('')}${nav(['brief','saved','score'])}<h3>Справочник</h3>${nav(['code','helper','schemes','materials'])}
  <h3>${section?'Модули программы':'Документация'}</h3>${section?modules.map(([name],i)=>`<a href="#m${i+1}" class="module-link" ${route==='m'+(i+1)||topicBy(route)?.mod===i+1?'aria-current="page"':''}><span>${i+1}</span>${['База данных','Каталог товаров','Авторизация','Заказы','Итоги и сдача'][i]}</a>`).join(''):group.map((l,i)=>`<a href="#${l.id}" class="module-link" ${route===l.id?'aria-current="page"':''}><span>${i+1}</span>${['Схема базы','Блок-схема','Инструкция'][i]}</a>`).join('')}</nav>
  <div class="progress"><div><strong>${parts[section]}</strong><b>${pct}%</b></div><progress value="${n}" max="${group.length}" aria-label="Прогресс"></progress><small>Пройдено ${n} из ${topics(group.length)}</small></div>`
 }
@@ -73,6 +73,7 @@ function home(){
  <div class="hero-actions"><a class="primary" href="#${next?.id||'score'}">${next?n?'Продолжить':'Начать подготовку':'Сверить баллы'} ${icon('arrow-right',18)}</a>
  <a class="download-link" href="#materials">${icon('file-down',17)} Скачать материалы</a></div></div>
  <img src="assets/notebook.svg" alt=""></div>
+ ${briefLink()}
  <div class="row heading"><h2>План подготовки</h2><a class="to-score" href="#saved">${savedLabel()}</a></div>
  ${examTabs()}${grade()}
  ${section?`<div class="plan-intro"><p><b>${planBudget(list)}</b> ${p[1]}</p>${routeGuide()}</div>
@@ -230,10 +231,10 @@ function downloads(){
  const names=['Пользователи','Размеры','Товары','Остатки','Заказы']
  return `<section class="downloads" aria-labelledby="download-title">
  <div class="bundle"><div><h2 id="download-title">Скачать материалы</h2>
- <p>Задания, описание, руководство по стилю, пять таблиц Excel, 31 фото, логотип, значок и памятка по импорту.</p></div>
+ <p>Учебная сборка с примером задания 5, описанием, стилем, пятью таблицами, фото и памяткой. Оригиналы ИРПО доступны отдельно ниже.</p></div>
  <a class="primary" href="ChudoObuv-2027.zip" download>${icon('file-down',18)} Скачать всё · ZIP, 1,2 МБ</a></div>
  <div class="download-list">
- ${downloadFile('Задания и пример вариативной части','downloads/tasks.docx','DOCX')}
+ ${downloadFile('Учебный пример с заданием 5 · с зеркала','downloads/tasks.docx','DOCX')}
  ${downloadFile('Приложение 1 · Описание и роли','downloads/description.docx','DOCX')}
  ${downloadFile('Приложение 2 · Исходные таблицы и изображения','downloads/resources.rar','RAR')}
  ${downloadFile('Приложение 3 · Руководство по стилю','downloads/style-guide.docx','DOCX')}
@@ -243,9 +244,12 @@ function downloads(){
  <section class="download-group"><h3>Мини-набор для тренировки</h3>
  <p>Это пять маленьких таблиц с вымышленными данными. Сохрани их в отдельную папку, имена совпадают с файлами образца.</p>
  ${files.map((f,i)=>downloadFile((i+1)+'. '+f+'_import.xlsx','examples/'+f+'_import.xlsx','XLSX')).join('')}</section>
- <section class="download-group"><h3>Исходные ссылки и банк ИРПО</h3>
+ <section class="download-group"><h3>Оригиналы ИРПО</h3>
+ <p>В томе 1 — задания, в ZIP — приложения. Описание, архив RAR и руководство по стилю выше совпадают с файлами ИРПО.</p>
+ ${officialLinks()}
+ </section><section class="download-group"><h3>Учебное зеркало</h3>
  <p>Открытый образец с учебного зеркала EdenwolfErdane. На экзамене файлы и условия могут отличаться. Сверь шифр комплекта в банке ИРПО.</p>
- ${external('Банк оценочных материалов ИРПО','https://bom.firpo.ru/Public/6397','БОМ')}
+
  ${external('Задания и пример вариативной части',mirror+'Задания.docx','DOCX')}
  ${external('Приложение 1 · Описание и роли',exampleFile(1,'docx'),'DOCX')}
  ${external('Приложение 2 · Таблицы и изображения',exampleFile(2,'rar'),'RAR')}
@@ -254,6 +258,7 @@ function downloads(){
 }
 function materials(){
  return `<article><h1>Материалы</h1><p class="lead">Открытый образец «Чудо Обувь» · Программист · 09.02.07-2-2027</p>
+ ${briefLink()}
  ${downloads()}
  <h2>Как подготовить архив</h2>
  <ol class="steps"><li>Распакуй полный ZIP или приложение 2 в отдельную папку, например D:&#92;DE&#92;. Сохрани оригиналы. Для тренировки сделай копию с той же структурой. Если скачал RAR, скопируй picture.png в Images для моделей без фото. В полном ZIP заглушка уже на месте.</li>
@@ -357,7 +362,7 @@ function marks(){
 }
 function scores(){
  return `<h1>Критерии оценки</h1><p class="lead">Выбери часть работы и раскрой критерий. Отметь описание, которое соответствует результату. Прогресс чтения на баллы не влияет. Под каждой суммой видно, сколько осталось до выбранной оценки.</p>
- ${gradeTable()}
+ ${gradeTable()}<a class="brief-score" href="#brief/points">Почему у ИРПО другие баллы ${icon('arrow-right',15)}</a>
  <div class="marks">${marks()}</div>
  <p>${section?'В пунктах 21, 23 и 25 максимум — 2 балла. Баллы за отдельные уровни не подписаны, поэтому для самопроверки используем 0, 1 и 2.':'За схемы можно набрать 4 балла, за инструкцию — 13. Проверь три её критерия отдельно.'}</p>
  ${rubric[section].map(([title,opts],i)=>{
@@ -375,8 +380,9 @@ function searchFor(value){
  const haystack=norm([parts[examOf(l)],examOf(l)?modules[l.mod-1][0]:'',l.title,l.summary,l.test,l.ui,...l.steps.flatMap(({later,...s})=>[...Object.values(s),...(later||[]).map(row=>row[2])]),...(l.code||[]).map(k=>snippets[k]),...(l.help||[]).map(k=>helpers[k])].join(' '))
  return words.every(w=>haystack.includes(w))
  }).sort((a,b)=>Number(norm(b.title).includes(words[0]))-Number(norm(a.title).includes(words[0])))
+ const matches=searchBrief(words,norm)
  const hits=Object.keys(helpers).filter(k=>words.every(w=>norm(helpers[k].join(' ')).includes(w)))
- main.innerHTML=`<div class="row"><h1>Поиск</h1><button class="outline" data-act="clear">Сбросить</button></div><p>${topics(list.length)} по всем уровням подготовки</p>${list.map(l=>item(l,examOf(l)?'Модуль '+l.mod+' · '+modules[l.mod-1][0]:'')).join('')}${hits.length?'<h2>Синтакс-помощник</h2>'+hits.map(hint).join(''):''}${!list.length&&!hits.length?callout('Не удалось найти тему','Попробуй «фото», «регистры» или имя процедуры, например ПересчитатьСтроку.'):''}`
+ main.innerHTML=`<div class="row"><h1>Поиск</h1><button class="outline" data-act="clear">Сбросить</button></div><p>${topics(list.length)} по всем уровням подготовки</p>${list.map(l=>item(l,examOf(l)?'Модуль '+l.mod+' · '+modules[l.mod-1][0]:'')).join('')}${hits.length?'<h2>Синтакс-помощник</h2>'+hits.map(hint).join(''):''}${matches}${!list.length&&!hits.length&&!matches?callout('Не удалось найти тему','Попробуй «фото», «регистры» или имя процедуры, например ПересчитатьСтроку.'):''}`
 }
 function render(){
  const l=topicBy(route),isMod=/^m[1-5]$/.test(route),m=Number(route[1])
@@ -386,6 +392,7 @@ function render(){
  if(l)main.innerHTML=lesson(l)
  else if(isMod)main.innerHTML=crumb(['','Модуль '+m])+`<div class="row heading"><h1>${title}</h1><a class="to-score" href="#saved">${savedLabel()}</a></div>${examTabs()}${grade()}<p>${moduleSummary(m)}.</p><p class="module-legend">${icon('info',15)}${moduleLegend(m)}</p>${selected().filter(t=>t.mod===m).map(t=>item(t)).join('')}${source(m-1)}`
  else if(route==='score')main.innerHTML=scores()
+ else if(route==='brief')main.innerHTML=brief()
  else if(route==='materials')main.innerHTML=materials()
  else if(route==='schemes')main.innerHTML='<h1>Схемы</h1><p>Нажми на схему, чтобы рассмотреть детали.</p>'+diagram(8)+diagram(9)
  else if(route==='helper')main.innerHTML=`<h1>Синтакс-помощник</h1><p class="lead">«Умный человечек» — встроенный справочник по языку 1С. Смотри, какие части решения можно восстановить по справке.</p>
@@ -413,7 +420,7 @@ function navigate(){
  $('#search').value=''
  render()
  main.focus({preventScroll:true})
- const destination=anchor&&document.getElementById(criterion?'criterion-'+anchor:/^(help-|step-)/.test(anchor)?anchor:'code-'+anchor)
+ const destination=anchor&&document.getElementById(id==='brief'?'brief-'+anchor:criterion?'criterion-'+anchor:/^(help-|step-)/.test(anchor)?anchor:'code-'+anchor)
  if(criterion&&destination)destination.open=true
  if(destination){
   // Reserve the right position when an earlier screenshot finishes loading.
@@ -454,7 +461,13 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-act]')
  if(!b)return
  const {act,id,url}=b.dataset,n=+b.dataset.n
- if(act==='theme'){
+ if(act==='pairs'){
+  b.parentElement.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button===b)))
+  $('#pair-result').innerHTML=pairResult(n)
+  $('#pair-result').classList.toggle('low',n<=3)
+  $('.sample-product').classList.toggle('low',n<=3)
+  $('.sample-product small').textContent='Кеды · '+(n>5?'Много':'Мало')
+ }else if(act==='theme'){
   const theme=document.documentElement.dataset.theme==='dark'?'light':'dark'
   document.documentElement.dataset.theme=theme;persist('theme',theme)
   const term=$('#search').value;bar();$('#search').value=term
@@ -495,6 +508,8 @@ document.addEventListener('input',e=>{
  if(el.id==='search'){
   if(el.value.trim())searchFor(el.value);else render()
   window.scrollTo(0,0)
+ }else if(el.type==='radio'&&el.name.startsWith('brief-')){
+  answerBrief(el)
  }else if(el.type==='radio'){
   state.scores[el.name]=+el.value;save()
   $('.marks').innerHTML=marks()
@@ -505,7 +520,7 @@ document.addEventListener('keydown',e=>{
  if(viewer.open)return
  if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();menu(false);$('#search').focus();$('#search').select()}
  if(e.key==='Escape'){menu(false);if($('#search').value)navigate()}
- if(e.key==='Enter'&&e.target.id==='search'&&e.target.value.trim())main.querySelector('.topic a')?.click()
+ if(e.key==='Enter'&&e.target.id==='search'&&e.target.value.trim())main.querySelector('.topic a,.brief-results a')?.click()
 })
 window.addEventListener('hashchange',navigate)
 bar();navigate()

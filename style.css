@@ -372,3 +372,80 @@ body:has(dialog[open]),body.open{overflow:hidden}
  .goal-progress b{margin-left:0}
  .marks button{padding:9px}
 }
+
+/* Reading the open exam sample */
+.brief-link{margin:18px 0 24px;gap:14px;padding:14px 18px;border:1px solid var(--line);border-radius:14px}
+.brief-link:hover{border-color:var(--purple)}
+.brief-link>span{display:grid;place-items:center;min-width:40px;height:40px;border-radius:11px;background:var(--lav);color:var(--purple)}
+.brief-link b{font-size:15px;font-weight:650}
+.brief-link small{display:block;margin-top:2px}
+.brief-link>svg{margin-left:auto;color:var(--purple)}
+.brief-kicker,.brief-score,.brief a:not(.file,.rel){color:var(--purple);font-weight:550}
+.brief-kicker{font-size:13px;margin:0 0 10px}
+.brief p a,.brief li a,.brief-score{display:inline;white-space:normal;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--purple) 35%,transparent)}
+.brief a:hover,.brief-score:hover{text-decoration:underline;text-underline-offset:3px}
+.brief a svg,.brief-score svg{display:inline;vertical-align:-2px}
+.brief-score,.brief-source,.page-ref,.brief-related{font-size:14px}
+.brief-source,.brief-related{display:flex;flex-wrap:wrap;gap:8px 22px;margin:18px 0}
+.brief-source a{gap:5px}
+.brief-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px;background:var(--side);padding:16px 21px;border-radius:14px;margin:24px 0}
+.brief .brief-index a{color:var(--ink);font-size:14px;padding:7px 0;gap:12px}
+.brief-index span,.brief-section header span{font-size:13px;color:var(--purple);font-weight:650}
+.brief-section{margin:38px 0 0;border-top:1px solid var(--line);padding-top:27px}
+.brief-section header{display:flex;align-items:center;gap:12px}
+.brief-section h2{margin:0;font-size:23px}
+.brief-section header span{background:var(--lav);border-radius:10px;display:grid;place-items:center;min-width:36px;height:36px}
+.brief-section header a{margin-left:auto;white-space:nowrap;font-size:12px}
+.brief .page-ref{display:flex;margin:9px 0 16px}
+.brief .page-ref a{gap:4px}
+.brief-section p,.brief-levels,.brief-section dd,.brief .steps{font-size:15px;line-height:1.75;color:color-mix(in srgb,var(--ink) 85%,var(--sub))}
+.brief-section p{max-width:80ch}
+.brief-section .steps a[download]{display:block;width:fit-content;margin-top:5px;font-size:14px}
+.brief-levels>div,.brief-pattern>div,.brief-points>div{display:grid;grid-template-columns:88px 1fr;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.brief-levels a{width:fit-content;font-size:14px;gap:4px}
+.brief-pattern>div{grid-template-columns:175px 1fr}
+.brief-section dt{font-weight:650;font-size:15px}
+.brief-section dd{margin:0}
+.brief-points>div{grid-template-columns:1fr auto;gap:1px 14px}
+.brief-points strong{grid-row:1/3;grid-column:2;align-self:center;color:var(--purple);font-size:20px}
+.brief blockquote{margin:18px 0;border-left:3px solid var(--purple);padding:5px 16px;color:var(--ink);font-size:17px}
+.brief p.try-it{padding:14px 18px;background:var(--mint);border-radius:12px}
+.try-it strong{color:var(--green)}
+.brief-example{margin:18px 0}
+.sample-product{display:flex;align-items:center;gap:18px;border:1px solid var(--line);border-radius:14px;padding:16px}
+.sample-product>span{height:74px;width:86px;background:var(--soft);border-radius:8px;color:var(--sub);display:grid;justify-items:center;align-content:center;font-size:12px}
+.sample-product small{display:block}
+.sample-product strong{margin-left:auto;white-space:nowrap;font-size:19px}
+.sample-product.low{background:#ff8080;color:#231628}
+.sample-product.low small{color:#231628}
+.brief-example figcaption{font-size:13px;color:var(--sub);margin-top:7px}
+.brief-demo,.brief-quiz{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:14px}
+.brief-demo>div{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.brief-demo button{font-size:14px;border-radius:9px;min-height:40px;background:var(--side);font-weight:600}
+.brief-demo button[aria-pressed=true]{background:var(--lav);color:var(--purple)}
+.brief output:not(:empty){display:block;font-size:14px;margin-top:10px}
+.brief-quiz fieldset{margin:0 0 22px;padding:0;min-width:0;border:none;font-size:15px}
+.brief-quiz fieldset:last-child{margin:0}
+.brief-quiz legend{font-weight:600;padding:0 0 5px}
+.brief-quiz label{display:flex;align-items:center;gap:9px;color:var(--sub);padding:4px 0;cursor:pointer}
+.brief-quiz input{accent-color:var(--button);height:16px;width:16px;flex:none;margin:0}
+.brief-quiz .right{color:var(--green)}
+.brief-quiz .retry{color:var(--gold)}
+@media(max-width:680px){
+ .brief-index{grid-template-columns:1fr;padding:12px 16px}
+ .brief-link{gap:10px;padding:12px}
+ .brief-link small{font-size:12px}
+ .brief-link>span{min-width:32px;height:32px}
+ .brief-section header{flex-wrap:wrap;gap:7px}
+ .brief-section h2{font-size:20px;max-width:calc(100% - 44px)}
+ .brief-section header a{margin:0 0 0 43px}
+ .brief .page-ref{margin:2px 0 15px 43px;font-size:13px}
+ .brief-pattern>div,.brief-levels>div{grid-template-columns:1fr;gap:2px}
+ .brief .steps li{padding-left:36px}
+ .brief-source,.brief-related{gap:8px 13px}
+ .sample-product{padding:11px;gap:10px;font-size:13px}
+ .sample-product>span{width:44px;height:62px;flex:none}
+ .sample-product strong{font-size:15px}
+ .brief-demo,.brief-quiz{padding:12px}
+ .brief-demo button{font-size:12px}
+}

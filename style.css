@@ -468,3 +468,39 @@ body:has(dialog[open]),body.open{overflow:hidden}
  .sequence,.place{font-size:12px}
  .lesson-steps .later{padding-left:9px}
 }
+
+/* The assignment is the starting point of each lesson. */
+.task-nav{justify-content:flex-start;margin:12px 0 20px;gap:6px 16px}
+.task-nav a:last-child{margin-left:auto;gap:5px}
+.task-nav a:hover,.task-cap a:hover,.task-data a:hover{text-decoration:underline;text-underline-offset:3px}
+.task-quote{padding:14px 20px 16px;background:color-mix(in srgb,var(--lav) 54%,var(--bg));border-left:3px solid var(--purple);border-radius:0 12px 12px 0}
+.task-cap,.task-cap a{display:flex;align-items:center;gap:6px}
+.task-cap{font-size:13px;justify-content:space-between;flex-wrap:wrap;color:var(--purple);font-weight:550}
+.task-cap b{font-weight:700}
+.task-quote blockquote{margin:7px 0 0;line-height:1.6;font-size:16px;max-width:78ch;text-wrap:pretty}
+.assignment h2,.lesson .task-action{font-size:20px;margin:25px 0 8px}
+.assignment>p,.lesson .task-now{margin:6px 0 14px;color:var(--ink);line-height:1.64;max-width:78ch}
+.task-data{margin:0;border-block:1px solid var(--line)}
+.task-data>div{display:grid;grid-template-columns:minmax(166px,26%) minmax(0,1fr);align-items:start;gap:18px;padding:13px 0}
+.task-data>div+div{border-top:1px solid var(--line)}
+.task-data dt{display:grid;justify-items:start;gap:3px;line-height:1.5;font-size:13px;color:var(--sub)}
+.task-data dt a{font-weight:620;color:var(--purple);gap:6px;max-width:100%;min-width:0}
+.task-data dt svg,.task-cap svg{flex-shrink:0}
+.task-data dd{margin:0;line-height:1.63;font-size:14px;max-width:67ch}
+@media(max-width:720px){
+ .task-nav{gap:5px 12px;font-size:12px;margin:8px 0 14px}
+ .task-quote{padding:12px 14px}
+ .task-cap{font-size:12px}
+ .task-quote blockquote{font-size:15px}
+ .assignment h2,.lesson .task-action{font-size:18px;margin-top:21px}
+ .task-data>div{grid-template-columns:minmax(0,1fr);gap:6px}
+ .task-data dt{display:flex;flex-wrap:wrap;gap:4px 12px}
+}
+@media(max-width:420px){.task-nav>span{order:3;flex-basis:100%}}
+.task-reading{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 15px;justify-content:space-between;margin-top:23px}
+.task-reading h2{margin:0}
+.task-reading a{font-size:13px;font-weight:550;color:var(--purple);gap:5px}
+.task-reading a:hover{text-decoration:underline;text-underline-offset:3px}
+.module-task{margin:20px 0}
+.module-task p{color:var(--ink)}
+.task-kit{width:fit-content;gap:6px;font-size:14px;font-weight:600;color:var(--purple)}

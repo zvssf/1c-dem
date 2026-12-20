@@ -276,6 +276,35 @@ function lessonStep(s,index){
 function relatedCriteria(l){
  return topicCriteria(l).map(({k,i,max})=>`<a class="rel" href="#score/${k}-${i}">${parts[k]} · № ${i+1} · ${shortCriteria[k][i]} · до ${max} б. ${icon('arrow-right',15)}</a>`).join('')
 }
+// One excerpt and only the evidence needed for this lesson.
+function assignmentSource(source){
+ if(typeof source==='number')return original(source,'КИМ 2027 · с. '+source)
+ if(source==='teacher')return docs.length?`<a href="docs/${encodeURIComponent(docs[4])}" download>Методичка · модуль 5 ${icon('file-down',14)}</a>`:'Методичка преподавателя · модуль 5'
+ return `<a href="downloads/description.docx" download>Приложение 1 · Описание ${icon('file-down',14)}</a>`
+}
+function assignmentRow([key,part,value]){
+ const [name,url]=taskFiles[key],download=!url.startsWith('#')
+ return `<div><dt><a href="${url}"${download?' download':''} title="${download?'Скачать':'Открыть'} · ${esc(name)}">${esc(name)} ${icon(download?'file-down':'arrow-up-right',14)}</a><span>${esc(part)}</span></dt><dd>${annotated(value)}</dd></div>`
+}
+function assignmentQuote(a){
+ return `<div class="task-quote"><div class="task-cap"><b>${a.source==='teacher'?'Задание группы':'Из задания'}</b><span>${assignmentSource(a.source)}</span></div>
+ <blockquote>${esc(a.quote)}</blockquote></div>`
+}
+function moduleTask(m){
+ const a=moduleTasks[m-1]
+ return `<section class="module-task" aria-label="Задание модуля">${assignmentQuote(a)}<p>${esc(a.why)}</p>
+ ${m===1?'<a class="task-kit" href="ChudoObuv-2027.zip" download>Скачать архив 2027 · ZIP '+icon('file-down',15)+'</a>':''}</section>`
+}
+function assignmentIntro(l){
+ const a=assignments[l.id]
+ const examples=a.rows.some(([key])=>workbookNames.includes(key))&&!a.rows.some(([key])=>key==='kit')
+ return `<section class="assignment" aria-label="Разбор задания">
+ ${assignmentQuote(a)}
+ <div class="task-reading"><h2>Как это понять</h2>${examples?`<a href="ChudoObuv-2027.zip" download>Архив 2027 · ZIP ${icon('file-down',14)}</a>`:''}</div>
+ <p>${annotated(a.why)}</p>
+ <dl class="task-data">${a.rows.map(assignmentRow).join('')}</dl>
+ </section>`
+}
 function lesson(l){
  const list=selected(),steps=track(),pos=steps.indexOf(l),idx=list.indexOf(l),next=pos<0?null:steps[pos+1],m=l.mod
  const back=pos>0?steps[pos-1]:null
@@ -286,8 +315,12 @@ function lesson(l){
  ${section?crumb(['m'+m,'Модуль '+m],['',topicLevel(l)]):crumb(['','Тема '+(idx+1)+' из '+list.length])}
  <div class="lesson-points">${topicPoints(l,true)}</div>
  <div class="row lessonHead"><h1>${l.title}</h1>${bookmark(l)}</div>
- <p class="lead">${l.summary}</p>
- ${section&&pos>=0?`<div class="sequence"><a href="#${back?.id||'home/program'}">← ${back?'К предыдущей теме':'К плану'}</a><span>${resume?'Переход на '+state.grade+' · ':''}Тема ${pos+1} из ${steps.length}</span></div>`:''}
+ <div class="sequence task-nav">
+ ${section&&pos>=0?`<a href="#${back?.id||'home/program'}">← ${back?'К предыдущей теме':'К плану'}</a><span>${resume?'Переход на '+state.grade+' · ':''}Тема ${pos+1} из ${steps.length}</span>`:''}
+ <a href="#${l.id}/step-1">К шагам ${icon('arrow-right',14)}</a></div>
+ ${assignmentIntro(l)}
+ <h2 class="task-action">Что делаем сейчас</h2>
+ <p class="task-now">${annotated(l.summary)}</p>
  ${resume?`<p class="resume-note"><b>Уже сделал на ${state.grade-1}.</b> ${resumeNotes[l.id]}</p>`:''}
 
  ${idx<0?callout('Тема вне текущего плана',`Сейчас выбран маршрут на ${state.grade}. Его можно изменить на главной. Читать и сохранять можно любую тему.`):''}
@@ -457,7 +490,8 @@ function searchFor(value){
  const norm=s=>s.toLowerCase().replaceAll('ё','е')
  const words=norm(value).trim().split(/\s+/)
  const list=lessons.filter(l=>{
- const haystack=norm([parts[examOf(l)],examOf(l)?modules[l.mod-1][0]:'',l.title,l.summary,l.test,l.ui,...l.steps.flatMap(({later,...s})=>[...Object.values(s),...(later||[]).map(row=>row[2])]),...(l.code||[]).map(k=>snippets[k]),...(l.help||[]).map(k=>helpers[k])].join(' '))
+ const a=assignments[l.id]
+ const haystack=norm([a.quote,a.why,...a.rows.flatMap(([k,range,value])=>[taskFiles[k][0],range,value]),parts[examOf(l)],examOf(l)?modules[l.mod-1][0]:'',l.title,l.summary,l.test,l.ui,...l.steps.flatMap(({later,...s})=>[...Object.values(s),...(later||[]).map(row=>row[2])]),...(l.code||[]).map(k=>snippets[k]),...(l.help||[]).map(k=>helpers[k])].join(' '))
  return words.every(w=>haystack.includes(w))
  }).sort((a,b)=>Number(norm(b.title).includes(words[0]))-Number(norm(a.title).includes(words[0])))
  const matches=searchBrief(words,norm)
@@ -470,7 +504,7 @@ function render(){
  document.title=route==='home'?siteName:title+' · '+siteName
  side()
  if(l)main.innerHTML=lesson(l)
- else if(isMod)main.innerHTML=crumb(['','Модуль '+m])+`<div class="row heading"><h1>${title}</h1><a class="to-score" href="#saved">${savedLabel()}</a></div>${examTabs()}${grade()}${upgrading()?`<a class="path-back" href="#home/program">← К дополнениям на ${state.grade}</a>`:''}<p>${moduleSummary(m)}.</p><p class="module-legend">${icon('info',15)}${moduleLegend(m)}</p>${selected().filter(t=>t.mod===m).map(t=>item(t)).join('')}${source(m-1)}`
+ else if(isMod)main.innerHTML=crumb(['','Модуль '+m])+`<div class="row heading"><h1>${title}</h1><a class="to-score" href="#saved">${savedLabel()}</a></div>${examTabs()}${grade()}${upgrading()?`<a class="path-back" href="#home/program">← К дополнениям на ${state.grade}</a>`:''}${moduleTask(m)}<p>${moduleSummary(m)}.</p><p class="module-legend">${icon('info',15)}${moduleLegend(m)}</p>${selected().filter(t=>t.mod===m).map(t=>item(t)).join('')}${source(m-1)}`
  else if(route==='score')main.innerHTML=scores()
  else if(route==='brief')main.innerHTML=brief()
  else if(route==='materials')main.innerHTML=materials()

@@ -25,8 +25,8 @@ const additions={
 }
 const resumeNotes={
  loader:'Оставь готовые справочники, документы и роли. Работай с учебной копией. Если обработка уже есть, проверь поля и команду. После добавления включи её в состав подсистемы «Администрирование» и проверь права администратора.',
- discount:'Если обработчик уже есть, переходи к проверке на шаге 3. После импорта запусти пересчёт под администратором и сравни цены с новыми датами заказов.',
- photo:'Открой существующую форму элемента из темы «Выбор размера». Добавь кнопку и код фото рядом с подбором. Вторую форму и вторую процедуру ПриСозданииНаСервере создавать не нужно.',
+ discount:'На 4 создай команду по шагам 1–2. При переходе с 4 на 5 команда уже готова, начни с шага 3 и пересчитай цены после импорта.',
+ photo:'Открой существующую форму элемента из темы «Выбор размера». Добавь кнопку загрузки и код фото. Подбор размера остаётся на этой же форме.',
  sort:'Сохрани работающий поиск и его обработчики. Добавь группу рядом с таблицей, чтобы позже скрывать сортировку и фильтр только у гостя.',
  filter:'После добавления фильтра повтори поиск из плана на 3. Проверь, что поиск, сортировка и категория действуют одновременно.',
  guest:'Пользователи и права уже есть. Меняем только видимость группы в форме списка. После F7 закрой старые сеансы и проверь оба входа заново.',
@@ -133,8 +133,34 @@ function syntax(s){
  return cls?`<span class="${cls}">${esc(t)}</span>`:esc(t)
  }).join('')).join('\n')
 }
+// Keep the complete runnable examples for syntax tests and search. In form events,
+// the platform supplies the procedure header and footer. Show only the missing lines.
+const formHandlers={
+ importBase:'Загрузить', photo:'ЗагрузитьФото', discount:'ПересчитатьЦены',
+ account:'ПриСозданииНаСервере', search:'ИзменениеТекстаРедактирования',
+ sort:'Сортировка · ПриИзменении', filter:'ФильтрКатегория · ПриИзменении',
+ params:'ПриСозданииНаСервере', returnSize:'ВЗаказ', choose:'ПодобратьРазмер',
+ guest:'ПриСозданииНаСервере', fill:'НаименованиеТовара · ПриИзменении',
+ total:'ПриИзменении у количества и цены'
+}
+function codeParts(key){
+ const full=snippets[key]
+ if(!formHandlers[key])return [[codeLabels[key],full]]
+ const parts=full.split(/\n\n(?=&На)/)
+ const result=[]
+ if(key==='search')result.push(['В начало модуля, перед процедурами',parts.shift()])
+ const handler=key==='discount'?parts.pop():parts.shift()
+ const body=handler.split('\n').slice(2,-1).join('\n')
+ result.push(['Внутрь · '+formHandlers[key],body])
+ // Both change events use the same line, copied once into each.
+ if(key==='total')parts.shift()
+ if(parts.length)result.push(['В конец модуля, с новой строки',parts.join('\n\n')])
+ return result
+}
 function block(key){
- return `<div class="block" id="code-${key}"><div>${icon('code-xml',17)}<span>${codeLabels[key]}</span><button data-act="copy" data-id="${key}">${icon('copy',15)} Копировать</button></div><pre tabindex="0" aria-label="Код с горизонтальной прокруткой"><code>${syntax(snippets[key])}</code></pre></div>`
+ const blocks=codeParts(key).map(([label,code])=>
+  `<div class="block"><div>${icon('code-xml',17)}<span>${esc(label)}</span><button data-act="copy" data-id="${key}">${icon('copy',15)} Копировать</button></div><pre tabindex="0" aria-label="Код с горизонтальной прокруткой"><code>${syntax(code)}</code></pre></div>`)
+ return `<div id="code-${key}" class="code-parts">${blocks.join('')}</div>`
 }
 function hint(key){
  const [title,body,sample]=helpers[key]
@@ -242,7 +268,7 @@ const places={
  sizes:{1:'1С:Предприятие · без подбора',2:'Конфигуратор · форма товара',7:'Конфигуратор · форма заказа',8:'1С:Предприятие · проверка подбора'},
  guest:{1:'Конфигуратор · форма списка',3:'Проверка двух входов'},
  fill:{1:'Конфигуратор · форма заказа',3:'1С:Предприятие · проверка'},
- total:{1:'Конфигуратор · документ',2:'Конфигуратор · форма заказа',6:'1С:Предприятие · проверка без записи'},
+ total:{1:'Конфигуратор · форма заказа',6:'1С:Предприятие · проверка без записи'},
  validate:{1:'Конфигуратор · модуль объекта',2:'1С:Предприятие · проверка записи'},
  audit:{1:'1С:Предприятие · повторная проверка',4:'Каталог и критерии'},
  export:{1:'Конфигуратор · подготовка',2:'Выгрузка файлов',4:'Только если требуется хранилище 1С',8:'Проверка передачи файлов'}
@@ -258,6 +284,7 @@ function lessonStep(s,index){
  ${s.scheme?diagram(s.scheme):''}
  ${s.excerpt?`<pre class="code-excerpt" tabindex="0" aria-label="Фрагмент полной процедуры"><code>${syntax(s.excerpt)}</code></pre>`:''}
  ${s.jump?`<a class="ref-link" href="#${s.jump[0]}">${esc(s.jump[1])} ${icon('arrow-right',14)}</a>`:''}
+ ${s.beforeShot?`<p>${annotated(s.beforeShot)}</p>`:''}
  ${s.shots?illustrations(s.shots):''}
  ${s.after&&!s.code?`<p>${annotated(s.after)}</p>`:''}
  ${s.reference?'<a class="ref-link" href="https://1c-dn.com/library/tutorials/practical_developer_guide_catalog_code_and_description/" target="_blank" rel="noopener noreferrer">Руководство 1С · рисунки 3.20–3.22 (англ.) '+icon('arrow-up-right',14)+'</a>':''}
@@ -512,7 +539,7 @@ function render(){
  else if(route==='helper')main.innerHTML=`<h1>Синтакс-помощник</h1><p class="lead">«Умный человечек» — встроенный справочник по языку 1С. Смотри, какие части решения можно восстановить по справке.</p>
  <ol class="steps"><li>В Конфигураторе открой Справка → Синтакс-Помощник или нажми Ctrl+Shift+F1. На вкладке Индекс начни вводить имя метода. Если он уже в коде, поставь на него курсор и нажми Ctrl+F1.</li><li>Проверь объект в заголовке. У таблицы и диалога могут быть одноимённые методы. В «Доступность» сверь, где работает код — на клиенте или сервере.</li><li>Перейди к «Примеру», если он есть. Скопируй подходящий фрагмент, замени имена объектов, проверь параметры и вызови проверку модуля через Ctrl+F7.</li></ol><h2>Что искать в справке</h2>${Object.keys(helpers).map(hint).join('')}<p>Проверено по локальной справке 8.5.1.1522. <a class="accent" href="https://v8.1c.ru/platforma/sintaks-pomoshchnik/" target="_blank" rel="noopener">Описание на сайте 1С</a></p>`
  else if(route==='saved')main.innerHTML=bookmarks()
- else if(route==='code')main.innerHTML=`<h1>Примеры кода</h1><p class="lead">Открой тему, чтобы перейти к коду и разбору. Перед вставкой проверь имена полей и условия в начале конспекта. В 1С примеры ещё не запускались.</p>${modules.map(([name],i)=>`<h2>${i+1}. ${name}</h2>${lessons.filter(t=>t.mod===i+1&&t.code).map(t=>item(t,t.code.map(k=>codeLabels[k]).join(' / '),'/'+t.code[0])).join('')}`).join('')}`
+ else if(route==='code')main.innerHTML=`<h1>Примеры кода</h1><p class="lead">Выбери тему. У каждого фрагмента указано, куда его вставить. Для проведения документов используй конструктор движений в модуле 1. Примеры в 1С ещё не запускались.</p>${modules.map(([name],i)=>`<h2>${i+1}. ${name}</h2>${lessons.filter(t=>t.mod===i+1&&t.code).map(t=>item(t,t.code.map(k=>codeLabels[k]).join(' / '),'/step-'+(t.steps.findIndex(step=>step.code)+1))).join('')}`).join('')}`
  else main.innerHTML=home()
 }
 function menu(open){
@@ -534,7 +561,10 @@ function navigate(){
  $('#search').value=''
  render()
  main.focus({preventScroll:true})
- const destination=anchor&&document.getElementById(id==='brief'?'brief-'+anchor:criterion?'criterion-'+anchor:/^(help-|step-)/.test(anchor)?anchor:'code-'+anchor)
+ // Old links to the two posting examples now lead to the wizard steps.
+ const wizardStep=id==='stock'&&({movements:'step-7',income:'step-8','help-posting':'step-7','help-move':'step-7'})[anchor]
+ const target=wizardStep||(id==='brief'?'brief-'+anchor:criterion?'criterion-'+anchor:/^(help-|step-)/.test(anchor)?anchor:'code-'+anchor)
+ const destination=anchor&&document.getElementById(target)
  if(criterion&&destination)destination.open=true
  if(destination){
   // Reserve the right position when an earlier screenshot finishes loading.
@@ -547,8 +577,8 @@ function navigate(){
  }
  else window.scrollTo(0,0)
 }
-async function copy(key,button){
- const s=snippets[key]
+async function copy(button){
+ const s=button.closest('.block').querySelector('code').textContent
  try{
   try{await navigator.clipboard.writeText(s)}catch{
    const tmp=document.createElement('textarea')
@@ -613,7 +643,7 @@ document.addEventListener('click',e=>{
    b.innerHTML=icon('check',17)+(has?' Отметить пройденным':' Пройдено')
    notify(has?'Отметка снята':'Прогресс сохранён')
   }
- }else if(act==='copy')copy(id,b)
+ }else if(act==='copy')copy(b)
  else if(act==='clear')navigate()
  else if(act==='tab'){section=n;state.exam=n;save();history.replaceState(history.state,'',location.href.split('#')[0]+'#score/'+(n?'program':'docs'));render()}
  else if(act==='view'){

@@ -449,3 +449,22 @@ body:has(dialog[open]),body.open{overflow:hidden}
  .brief-demo,.brief-quiz{padding:12px}
  .brief-demo button{font-size:12px}
 }
+
+/* Course sequence and the extra work for a higher grade */
+.path-choice,.sequence{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:550}
+.path-choice{margin:0 0 20px}
+.path-choice button{padding:7px 13px;border:1px solid var(--line);border-radius:9px;color:var(--sub)}
+.path-choice [aria-pressed=true]{color:var(--purple);background:var(--lav);border-color:transparent}
+.sequence{justify-content:space-between;color:var(--sub);margin:14px 0}
+.sequence a,.path-back,.resume-note b{color:var(--purple)}
+.lesson .resume-note{padding:12px 16px;border-radius:10px;background:var(--side);font-size:14px;color:var(--ink)}
+.place{width:fit-content;color:var(--green);font-size:13px;line-height:1.55;font-weight:600;margin:0 0 8px}
+.lesson-steps .later{border-left:2px solid var(--lav);padding-left:12px;color:var(--sub);margin-top:16px}
+.later span{margin-right:5px;font-size:13px;font-weight:600}
+.later a{white-space:normal;display:inline}
+.later a svg{display:inline;vertical-align:-2px}
+@media(max-width:540px){
+ .path-choice button{padding:7px 10px}
+ .sequence,.place{font-size:12px}
+ .lesson-steps .later{padding-left:9px}
+}

@@ -14,10 +14,47 @@ state.docGrade??=state.grade
 const goal=k=>k?state.grade:state.docGrade
 const examOf=l=>targets[0].includes(l.id)?0:1
 const planUrl=k=>'home/'+(k?'program':'docs')
-const planFor=k=>lessons.filter(l=>examOf(l)===k&&l.level<=goal(k))
+const planFor=k=>lessons.filter(l=>examOf(l)===k&&l.level<=goal(k)&&goal(k)<=(l.maxLevel||5))
 const topicBy=id=>lessons.find(l=>l.id===id)
 const selected=()=>planFor(section)
-const done=l=>state.done.includes(l.id)
+
+// A new grade can be studied from scratch or on top of a working lower-grade version.
+const additions={
+ 4:['loader','discount','photo','sort','filter','guest','fill','audit','export'],
+ 5:['importBase','importPeople','importItems','importStock','importOrders','login','discount','audit','export']
+}
+const resumeNotes={
+ loader:'Оставь готовые справочники, документы и роли. Работай с учебной копией. Если уже создал ЗагрузкаДанных, проверь поля и команду по шагам ниже.',
+ discount:'Если обработчик уже есть, переходи к проверке на шаге 3. После импорта запусти пересчёт под администратором и сравни цены с новыми датами заказов.',
+ photo:'Открой существующую форму элемента из темы «Выбор размера». Добавь кнопку и код фото рядом с подбором. Вторую форму и вторую процедуру ПриСозданииНаСервере создавать не нужно.',
+ sort:'Сохрани работающий поиск и его обработчики. Добавь группу рядом с таблицей, чтобы позже скрывать сортировку и фильтр только у гостя.',
+ filter:'После добавления фильтра повтори поиск из плана на 3. Проверь, что поиск, сортировка и категория действуют одновременно.',
+ guest:'Пользователи и права уже есть. Меняем только видимость группы в форме списка. После F7 закрой старые сеансы и проверь оба входа заново.',
+ fill:'На 3 ты уже настроил расчёт суммы и подбор размера. Не удаляй их. Добавь событие выбора товара и проверь смену модели, затем количества. Сумма должна измениться в обоих случаях.',
+ importBase:'Используй пустую копию структуры без ручных записей. В готовой обработке открой вкладку «Команды» и перетащи Загрузить на форму, если кнопки ещё нет. Сохрани код работы с фото, заказами и расчётом итогов.',
+ importPeople:'Сейчас готовим код для справочника. Логины для входа в новую базу проверим после загрузки пяти книг.',
+ importItems:'Используй существующие Фото, СсылкаНаФото и БазоваяЦена. Проверяй названия полей в текущей конфигурации перед вставкой процедуры.',
+ importStock:'Обработка заполнит уже созданный документ ввода. Здесь не нужно повторять учебный приход из плана на 3.',
+ importOrders:'У тебя уже есть ПередЗаписью и проведение. До загрузки убедись, что открыта новая база без учебных записей. После загрузки сравни строки заказа с исходной книгой.',
+ login:'Если перешёл на новую базу через .cf, проверь список входов заново. Файл конфигурации переносит структуру и роли, сами учётные записи базы настроишь отдельно.',
+ audit:'Пройди проверку ещё раз на текущих данных. Отметки, сделанные на предыдущей оценке, не подтверждают работу новых функций.',
+ export:'Сохрани новую версию в отдельной папке. Оставь предыдущую рабочую выгрузку для сравнения.'
+}
+const upgrading=()=>section===1&&state.grade>3&&state.upgrade===state.grade
+const track=()=>upgrading()?additions[state.grade].map(topicBy):selected()
+const inReview=l=>upgrading()&&l.level<state.grade&&additions[state.grade].includes(l.id)
+const completionId=l=>inReview(l)?state.grade+'-'+l.id:l.id
+function pathChoice(){
+ if(!section||state.grade===3)return ''
+ return `<div class="path-choice" role="group" aria-label="С чего начать"><button data-act="path" data-n="0" aria-pressed="${!upgrading()}">С начала</button><button data-act="path" data-n="${state.grade}" aria-pressed="${upgrading()}">Уже сделал на ${state.grade-1}</button></div>`
+}
+function extraPlan(list){
+ const goal4=state.grade===4
+ const intro=goal4?'Сохрани учебную базу с тройки. Пройди семь тем с дополнениями, затем повтори проверку и выгрузку. Создавать заново товары и приход не нужно.':'Перенеси готовую конфигурацию с четвёрки в пустую базу. Собери пять частей импорта. Затем проверь входы, пересчитай цены и пройди итоговую проверку на загруженных данных.'
+ return `<div class="plan-intro"><p>${intro} Баллы за повторные проверки не складываются.</p></div>
+ <div class="resume-list">${list.map((l,i)=>item(l,`${i+1} из ${list.length} · Модуль ${l.mod} · ${inReview(l)?'Проверить заново':'Добавить'}`)).join('')}</div>`
+}
+const done=l=>state.done.includes(completionId(l))
 const count=arr=>arr.filter(done).length
 const decl=(n,one,two,many)=>n+' '+(n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?two:many)
 const topics=n=>decl(n,'тема','темы','тем')
@@ -42,7 +79,7 @@ function examTabs(){
 }
 function side(){
  const nav=keys=>keys.map(k=>`<a href="#${k}" ${route===k?'aria-current="page"':''}>${icon(pages[k][0])}${pages[k][1]}${k==='saved'&&state.saved.length?`<small>${state.saved.length}</small>`:''}</a>`).join('')
- const group=selected(),n=count(group),pct=Math.round(n*100/group.length)
+ const group=track(),n=count(group),pct=Math.round(n*100/group.length)
  rail.innerHTML=`<div class="brandrow">${brand}${btn('menu','x','Закрыть меню','data-mobile')}</div>
  <nav>${[1,0].map(k=>`<a href="#${planUrl(k)}" ${route==='home'&&section===k?'aria-current="page"':''}>${icon(k?'house':'file-text')}${parts[k]}</a>`).join('')}${nav(['brief','saved','score'])}<h3>Справочник</h3>${nav(['code','helper','schemes','materials'])}
  <h3>${section?'Модули программы':'Документация'}</h3>${section?modules.map(([name],i)=>`<a href="#m${i+1}" class="module-link" ${route==='m'+(i+1)||topicBy(route)?.mod===i+1?'aria-current="page"':''}><span>${i+1}</span>${['База данных','Каталог товаров','Авторизация','Заказы','Итоги и сдача'][i]}</a>`).join(''):group.map((l,i)=>`<a href="#${l.id}" class="module-link" ${route===l.id?'aria-current="page"':''}><span>${i+1}</span>${['Схема базы','Блок-схема','Инструкция'][i]}</a>`).join('')}</nav>
@@ -65,8 +102,8 @@ function moduleRow(m){
  return `<section class="mod"><button class="modHead" data-act="expand" data-n="${m}" aria-expanded="${expanded===m}"><span class="tile t${m}">${icon(im,25)}</span><span class="mtext"><b>${m}. ${title}</b><small>${sub}</small></span><span class="num"><strong>до ${planMax(items,1)} б.</strong>${c?c+' / '+items.length:topics(items.length)}</span>${icon('chevron-down')}</button>${expanded===m?`<div class="inside">${items.map(l=>item(l)).join('')}</div>`:''}</section>`
 }
 function home(){
- const list=selected(),next=list.find(l=>!done(l)),n=count(list),p=plans[goal(section)]
- const description=section?'Программа · 5 модулей':'Документация · 3 темы'
+ const list=track(),next=list.find(l=>!done(l)),n=count(list),p=plans[goal(section)]
+ const description=upgrading()?'Переход с '+(state.grade-1)+' на '+state.grade:section?'Программа · 5 модулей':'Документация · 3 темы'
  const advice=['За инструкцию дают до 13 баллов. Даже с полным баллом нужна хотя бы одна схема на 1 балл. Другой вариант — 4 за схемы и 10,5 за инструкцию.','Обе схемы вместе дают до 4 баллов, поэтому за инструкцию нужно минимум 11. Другой вариант — полная инструкция на 13 и ещё 2 за схемы.','За каждую схему нужно по 2 балла, за полноту инструкции 5, за рисунки и описание ролей ещё по 4.'][state.docGrade-3]
  return `<div class="hero"><div><span class="mobile-name">${siteName}</span><h1>Подготовка к ДЭ по 1С</h1>
  <p data-short="${description}">${description} <i>·</i> Практика на базе «ЧудоОбувь»</p>
@@ -75,8 +112,8 @@ function home(){
  <img src="assets/notebook.svg" alt=""></div>
  ${briefLink()}
  <div class="row heading"><h2>План подготовки</h2><a class="to-score" href="#saved">${savedLabel()}</a></div>
- ${examTabs()}${grade()}
- ${section?`<div class="plan-intro"><p><b>${planBudget(list)}</b> ${p[1]}</p>${routeGuide()}</div>
+ ${examTabs()}${grade()}${pathChoice()}
+ ${upgrading()?extraPlan(list):section?`<div class="plan-intro"><p><b>${planBudget(list)}</b> ${p[1]}</p>${routeGuide()}</div>
  <div class="modules">${modules.map((_,i)=>moduleRow(i+1)).join('')}</div>
  <section class="routeNote"><p>Баллы указаны за полное выполнение критериев. Привязка к темам — подсказка для подготовки. Общий критерий считается один раз. Сохраняй темы в закладки, чтобы прикинуть сумму.</p></section>`
  :`<div class="plan-intro"><p><b>Как набрать ${p[2]} из 17.</b> ${advice}</p></div>
@@ -109,7 +146,7 @@ const linkList=keys=>keys.map(k=>{
  const suffix=lesson&&lesson.level>state.grade?' · '+topicLevel(lesson)+' (вне плана)':''
  return `<a class="rel" href="#${k}">${lesson?.title||pages[k][1]}${suffix} ${icon('arrow-up-right',16)}</a>`
 }).join('')
-const topicLevel=l=>!examOf(l)||l.mod===5?'Для всех':'На '+l.level
+const topicLevel=l=>l.id==='practice'?'На 3 и 4':!examOf(l)||l.mod===5?'Для всех':'На '+l.level
 function planBudget(list){
  const max=planMax(list,1),min=plans[state.grade][3]
  return `До ${max} баллов за план. Порог — ${min}, запас — ${max-min}.`
@@ -126,7 +163,7 @@ function moduleSummary(m){
  const [base,extra,full]=modulePlan[m-1]
  const parts=[base]
  if(m!==5&&state.grade>=4)parts.push(extra)
- if(m===1&&state.grade===5)parts.push(full)
+ if(m===1)parts.push(state.grade===5?full:'Ручной пример для проверки склада')
  return parts.join('. ')
 }
 const modulePlan=[
@@ -172,12 +209,48 @@ function laterSteps(rows){
   const grade=target.level>state.grade?'Дополнительно на '+target.level:topicLevel(target)
   const label=examOf(target)!==section?parts[examOf(target)]+' · '+target.title:id===route?'Шаг '+n:'Модуль '+target.mod+' · '+grade
   const destination=target.title+' → '+step.title
-  return `<p class="later"><a href="#${id}/step-${n}" title="${esc(destination)}" aria-label="${esc(label+' · '+destination)}">${label} ${icon('arrow-up-right',14)}</a> ${annotated(text)}</p>`
+  const when=examOf(target)!==section?'См. также':upgrading()&&target.level<state.grade?'См. также':id===route?'Дальше':'Позже'
+  return `<p class="later"><span>${when}</span> <a href="#${id}/step-${n}" title="${esc(destination)}" aria-label="${esc(label+' · '+destination)}">${label} ${icon('arrow-up-right',14)}</a> ${annotated(text)}</p>`
  }).join('')
 }
+
+// Labels mark the points where the student actually changes tools or starts a check.
+const places={
+ base:{1:'Запуск 1С',3:'Конфигуратор'},
+ people:{1:'Конфигуратор · перечисления',4:'Конфигуратор · справочники',8:'Проверка структуры'},
+ goods:{1:'Конфигуратор · справочники',9:'Проверка структуры'},
+ orders:{1:'Конфигуратор · документы',5:'Проверка структуры'},
+ stock:{1:'Конфигуратор · документ',2:'Конфигуратор · регистр',6:'Конфигуратор · движения',9:'Конфигуратор · роли',10:'Проверка без ввода данных'},
+ practice:{1:'Только для тренировки',2:'Переход в 1С:Предприятие',3:'1С:Предприятие · справочники',6:'1С:Предприятие · приход',7:'Проверка в регистре',8:'1С:Предприятие · расход',9:'Проверка в регистре',10:'Данные для каталога'},
+ loader:{1:'Конфигуратор · обработка'},
+ importBase:{1:'Книги Excel и пустая база',2:'Форма обработки · часть 1 из 5'},
+ importPeople:{1:'Excel · сверка колонок',5:'Модуль формы · часть 2 из 5'},
+ importItems:{1:'Excel и папка с фото',3:'Модуль формы · часть 3 из 5'},
+ importStock:{1:'Excel · остатки',3:'Модуль формы · часть 4 из 5'},
+ importOrders:{1:'Excel · заказы',2:'Конфигуратор',3:'Модуль формы · часть 5 из 5',4:'Первый запуск обработки',5:'1С:Предприятие · импорт',6:'Проверка в регистре'},
+ brand:{1:'Конфигуратор · оформление',5:'Настройка и первый запуск'},
+ list:{1:'Конфигуратор · форма списка',6:'1С:Предприятие · проверка'},
+ tag:{1:'Конфигуратор · форма списка',5:'Условие и проверка в каталоге'},
+ discount:{1:'1С:Предприятие · даты продаж',2:'Конфигуратор · форма списка',3:'1С:Предприятие · проверка'},
+ photo:{1:'Конфигуратор · форма элемента',5:'Конфигуратор · форма списка',7:'1С:Предприятие · проверка'},
+ login:{1:'Конфигуратор · роли',2:'Конфигуратор · пользователи базы',4:'1С:Предприятие · вход'},
+ checks:{1:'Конфигуратор · реквизиты',5:'1С:Предприятие · проверка'},
+ searching:{1:'Конфигуратор · форма списка',2:'1С:Предприятие · проба',5:'Конфигуратор · только если поиск не сработал'},
+ sort:{1:'Конфигуратор · форма списка'},filter:{1:'Конфигуратор · форма списка',4:'1С:Предприятие · проверка'},
+ rights:{1:'Конфигуратор · доступ',8:'1С:Предприятие · входы'},
+ checkout:{1:'Конфигуратор · формы заказа',2:'1С:Предприятие · пока вручную',5:'1С:Предприятие · проверка движений'},
+ sizes:{1:'1С:Предприятие · без подбора',2:'Конфигуратор · форма товара',7:'Конфигуратор · форма заказа',8:'1С:Предприятие · проверка подбора'},
+ guest:{1:'Конфигуратор · форма списка',3:'Проверка двух входов'},
+ fill:{1:'Конфигуратор · форма заказа',3:'1С:Предприятие · проверка'},
+ total:{1:'Конфигуратор · документ',2:'Конфигуратор · форма заказа',6:'1С:Предприятие · проверка без записи'},
+ validate:{1:'Конфигуратор · модуль объекта',2:'1С:Предприятие · проверка записи'},
+ audit:{1:'1С:Предприятие · повторная проверка',4:'Каталог и критерии'},
+ export:{1:'Конфигуратор · подготовка',2:'Выгрузка файлов',4:'Только если требуется хранилище 1С',8:'Проверка передачи файлов'}
+}
 function lessonStep(s,index){
+ const place=places[route]?.[index+1]
  const hint=s.hint?.[goal(section)-3]
- return `<li id="step-${index+1}"><h2>${esc(s.title)}</h2><p>${annotated(s.text)}</p>
+ return `<li id="step-${index+1}"><h2>${esc(s.title)}</h2>${place?`<div class="place">${place}</div>`:''}<p>${annotated(s.text)}</p>
  ${s.materials?'<a class="rel" href="#materials">Скачать материалы '+icon('arrow-right',16)+'</a>':''}
  ${s.document?source(s.document):''}
  ${s.example?downloadFile('Мини-набор · '+s.example+'_import.xlsx','examples/'+s.example+'_import.xlsx','XLSX'):''}
@@ -202,7 +275,9 @@ function relatedCriteria(l){
  return topicCriteria(l).map(({k,i,max})=>`<a class="rel" href="#score/${k}-${i}">${parts[k]} · № ${i+1} · ${shortCriteria[k][i]} · до ${max} б. ${icon('arrow-right',15)}</a>`).join('')
 }
 function lesson(l){
- const list=selected(),idx=list.indexOf(l),next=list[idx+1],m=l.mod
+ const list=selected(),steps=track(),pos=steps.indexOf(l),idx=list.indexOf(l),next=pos<0?null:steps[pos+1],m=l.mod
+ const back=pos>0?steps[pos-1]:null
+ const resume=upgrading()&&pos>=0
  const criteria=relatedCriteria(l)
  const related=(l.links||[]).filter(k=>!topicBy(k)||list.includes(topicBy(k)))
  const content=`<article class="lesson">
@@ -210,15 +285,17 @@ function lesson(l){
  <div class="lesson-points">${topicPoints(l,true)}</div>
  <div class="row lessonHead"><h1>${l.title}</h1>${bookmark(l)}</div>
  <p class="lead">${l.summary}</p>
+ ${section&&pos>=0?`<div class="sequence"><a href="#${back?.id||'home/program'}">← ${back?'К предыдущей теме':'К плану'}</a><span>${resume?'Переход на '+state.grade+' · ':''}Тема ${pos+1} из ${steps.length}</span></div>`:''}
+ ${resume?`<p class="resume-note"><b>Уже сделал на ${state.grade-1}.</b> ${resumeNotes[l.id]}</p>`:''}
 
  ${idx<0?callout('Тема вне текущего плана',`Сейчас выбран маршрут на ${state.grade}. Его можно изменить на главной. Читать и сохранять можно любую тему.`):''}
  ${guidance(l)}
  <ol aria-label="Порядок действий" class="steps lesson-steps">${l.steps.map(lessonStep).join('')}</ol>
- ${callout('Проверь себя',l.test,'ok')}
+ ${callout(section?'Что должно получиться сейчас':'Проверь себя',l.test,'ok')}
  ${criteria?'<h3>Как это оценивают</h3>'+criteria:''}
  <small class="status">${icon('info',15)} Инструкция сверена с материалами. Работа в самой 1С не проверена.</small>
  <div class="row finish"><button data-act="done" data-id="${l.id}" aria-pressed="${done(l)}" class="outline">${icon('check',17)} ${done(l)?'Пройдено':'Отметить пройденным'}</button>
- <a class="primary" href="#${idx<0?'home':next?.id||'score'}">${idx<0?'К плану':next?'Следующая тема':'К критериям'} ${icon('arrow-right',17)}</a></div>
+ <a class="primary" href="#${pos<0?planUrl(section):next?.id||'score'}">${pos<0?'К плану':next?(next.id==='practice'?'К ручной проверке':'Следующая тема'):'К критериям'} ${icon('arrow-right',17)}</a></div>
  ${related.length?'<h3>Связанные темы</h3>'+linkList(related):''}${source(m-1)}</article>`
  return content
 }
@@ -292,6 +369,7 @@ const groups=[
  {owner:'importBase',ids:['importBase','importPeople','importItems','importStock','importOrders'],label:'за весь импорт'}
 ]
 const unscored={
+ practice:'Это учебная проверка движения пар. Отдельных баллов за ввод вымышленных записей нет.',
  loader:'Одна форма загрузки баллов за импорт не даёт. По № 1 проверяют данные в базе.',
  photo:'За кнопку загрузки отдельного балла нет. Проверь изображение в каталоге по макету из № 9.',
  guest:'В таблице нет отдельного пункта за скрытие фильтров. Сверь права гостя с заданием.',
@@ -390,7 +468,7 @@ function render(){
  document.title=route==='home'?siteName:title+' · '+siteName
  side()
  if(l)main.innerHTML=lesson(l)
- else if(isMod)main.innerHTML=crumb(['','Модуль '+m])+`<div class="row heading"><h1>${title}</h1><a class="to-score" href="#saved">${savedLabel()}</a></div>${examTabs()}${grade()}<p>${moduleSummary(m)}.</p><p class="module-legend">${icon('info',15)}${moduleLegend(m)}</p>${selected().filter(t=>t.mod===m).map(t=>item(t)).join('')}${source(m-1)}`
+ else if(isMod)main.innerHTML=crumb(['','Модуль '+m])+`<div class="row heading"><h1>${title}</h1><a class="to-score" href="#saved">${savedLabel()}</a></div>${examTabs()}${grade()}${upgrading()?`<a class="path-back" href="#home/program">← К дополнениям на ${state.grade}</a>`:''}<p>${moduleSummary(m)}.</p><p class="module-legend">${icon('info',15)}${moduleLegend(m)}</p>${selected().filter(t=>t.mod===m).map(t=>item(t)).join('')}${source(m-1)}`
  else if(route==='score')main.innerHTML=scores()
  else if(route==='brief')main.innerHTML=brief()
  else if(route==='materials')main.innerHTML=materials()
@@ -477,10 +555,16 @@ document.addEventListener('click',e=>{
   $('.modules').innerHTML=modules.map((_,i)=>moduleRow(i+1)).join('')
   const head=$(`[data-act="expand"][data-n="${n}"]`);head.focus({preventScroll:true})
   if(expanded&&head.getBoundingClientRect().top>window.innerHeight*.57)head.scrollIntoView({block:'start'})
- }else if(act==='grade'){if(section)state.grade=n;else state.docGrade=n;save();render()}
+ }else if(act==='path'){state.upgrade=n;save();render()}
+ else if(act==='grade'){
+  if(section){if(state.grade!==n)state.upgrade=0;state.grade=n}
+  else state.docGrade=n
+  save();render()
+ }
  else if(act==='star'||act==='done'){
-  const arr=act==='star'?state.saved:state.done,has=arr.includes(id)
-  if(has)arr.splice(arr.indexOf(id),1);else arr.push(id)
+  const key=act==='star'?id:completionId(topicBy(id))
+  const arr=act==='star'?state.saved:state.done,has=arr.includes(key)
+  if(has)arr.splice(arr.indexOf(key),1);else arr.push(key)
   save();side()
   if(act==='star'){
    if(route==='saved'&&!$('#search').value)render()
